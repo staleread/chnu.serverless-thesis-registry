@@ -8,14 +8,14 @@ export interface Logger {
 
 export class JsonLogger implements Logger {
   info(msg: string, fields: LogFields = {}): void {
-    console.info(JSON.stringify({ msg, ...fields }));
+    console.info({ msg, ...fields });
   }
 
   warn(msg: string, fields: LogFields = {}): void {
-    console.warn(JSON.stringify({ msg, ...fields }));
+    console.warn({ msg, ...fields });
   }
 
   error(msg: string, fields: LogFields = {}): void {
-    console.error(JSON.stringify({ msg, ...fields }));
+    console.error({ msg, ...fields });
   }
 }
