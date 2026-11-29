@@ -36,14 +36,46 @@ TODO
 | --- | --- | --- |
 | S3 bucket | `chnu-serverless-ratushniak-s3-1` | Input prefix `incoming/` |
 | Lambda function | `lab4-master-registry` | Node.js 22, arm64, 512 MB, 30 s timeout, JSON log format, `TABLE_NAME=lab4-db` |
-| DynamoDB table | `lab4-db` | TODO: confirm key `PK` (String), provisioned 5/5, TTL on `ttl` |
+| DynamoDB table | `lab4-db` | Key `PK` (String), provisioned 5/5, TTL on `ttl` |
 | Execution role | `lab4-master-registry-role-qo3hhdo9` | |
-| Managed IAM policy | TODO | |
+| Managed IAM policy | See [IAM policy](#iam-policy) | S3 read and DynamoDB writes |
 | CloudWatch log group | `/aws/lambda/lab4-master-registry` | |
 | S3 event notification | TODO | Expected: `s3:ObjectCreated:*`, prefix `incoming/`, suffix `.json` |
 | Failure destination | TODO | No dead-letter queue is set on the function |
 | CloudWatch alarms | TODO | The task requires two |
 | Deployment IAM user | `serverless-deployer` | Used to upload code and test files |
+
+## IAM policy
+
+```json
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "S3Read",
+            "Effect": "Allow",
+            "Action": [
+                "s3:GetObject",
+                "s3:GetObjectVersion"
+            ],
+            "Resource": [
+                "arn:aws:s3:::chnu-serverless-ratushniak-s3-1/incoming/*.json"
+            ]
+        },
+        {
+            "Sid": "DynamoUpdates",
+            "Effect": "Allow",
+            "Action": [
+                "dynamodb:PutItem",
+                "dynamodb:UpdateItem"
+            ],
+            "Resource": [
+                "arn:aws:dynamodb:us-east-1:551162198290:table/lab4-db"
+            ]
+        }
+    ]
+}
+```
 
 ## Known limitations
 
