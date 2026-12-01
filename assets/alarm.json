@@ -1,0 +1,56 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-01T07:01:48.409Z",
+  "requestContext": {
+    "requestId": "9601c1d9-319d-4d00-b84e-df892433c810",
+    "functionArn": "arn:aws:lambda:us-east-1:551162198290:function:lab4-master-registry:$LATEST",
+    "condition": "RetriesExhausted",
+    "approximateInvokeCount": 3
+  },
+  "requestPayload": {
+    "Records": [
+      {
+        "eventVersion": "2.1",
+        "eventSource": "aws:s3",
+        "awsRegion": "us-east-1",
+        "eventTime": "2026-12-01T06:58:56.000Z",
+        "eventName": "ObjectCreated:Put",
+        "s3": {
+          "s3SchemaVersion": "1.0",
+          "configurationId": "94c3fac0-cb2a-475d-bfb0-9c66e96a291e",
+          "bucket": {
+            "name": "chnu-serverless-ratushniak-s3-1",
+            "arn": "arn:aws:s3:::chnu-serverless-ratushniak-s3-1"
+          },
+          "object": {
+            "key": "incoming/exp-d-missing-20261201T065856Z-17619.json",
+            "size": 1,
+            "eTag": "0cfa7abba80ac086787a4cb56a55c987"
+          }
+        }
+      }
+    ]
+  },
+  "responseContext": {
+    "statusCode": 200,
+    "executedVersion": "$LATEST",
+    "functionError": "Unhandled"
+  },
+  "responsePayload": {
+    "errorType": "AccessDenied",
+    "errorMessage": "User: arn:aws:sts::551162198290:assumed-role/lab4-master-registry-role-qo3hhdo9/lab4-master-registry is not authorized to perform: s3:ListBucket on resource: \"arn:aws:s3:::chnu-serverless-ratushniak-s3-1\" because no identity-based policy allows the s3:ListBucket action",
+    "trace": [
+      "AccessDenied: User: arn:aws:sts::551162198290:assumed-role/lab4-master-registry-role-qo3hhdo9/lab4-master-registry is not authorized to perform: s3:ListBucket on resource: \"arn:aws:s3:::chnu-serverless-ratushniak-s3-1\" because no identity-based policy allows the s3:ListBucket action",
+      "    at S3RestXmlProtocol.handleError (/var/runtime/node_modules/@aws-sdk/core/dist-cjs/submodules/protocols/index.js:2834:27)",
+      "    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
+      "    at async S3RestXmlProtocol.deserializeResponse (/var/runtime/node_modules/@aws-sdk/node_modules/@smithy/core/dist-cjs/submodules/protocols/index.js:410:13)",
+      "    at async /var/runtime/node_modules/@aws-sdk/node_modules/@smithy/core/dist-cjs/submodules/schema/index.js:23:24",
+      "    at async /var/runtime/node_modules/@aws-sdk/middleware-sdk-s3/dist-cjs/submodules/s3/index.js:365:20",
+      "    at async /var/runtime/node_modules/@aws-sdk/node_modules/@smithy/core/dist-cjs/submodules/retry/index.js:179:50",
+      "    at async /var/runtime/node_modules/@aws-sdk/middleware-sdk-s3/dist-cjs/submodules/s3/index.js:62:28",
+      "    at async /var/runtime/node_modules/@aws-sdk/middleware-sdk-s3/dist-cjs/submodules/s3/index.js:89:20",
+      "    at async /var/runtime/node_modules/@aws-sdk/core/dist-cjs/submodules/client/index.js:125:26",
+      "    at async S3StorageService.readText (file:///var/task/index.mjs:299:22)"
+    ]
+  }
+}
