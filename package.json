@@ -4,11 +4,16 @@
   "description": "",
   "type": "module",
   "scripts": {
-    "test": "node --import tsx --test \"lib/**/*.spec.ts\"",
+    "test": "vitest run",
     "typecheck": "tsc",
     "build": "node esbuild.config.mjs",
     "generate:test-files": "tsx scripts/generate-test-files.ts",
-    "cleanup": "tsx scripts/cleanup.ts"
+    "cleanup": "tsx scripts/cleanup.ts",
+    "test:watch": "vitest",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
   },
   "keywords": [],
   "author": "",
@@ -36,7 +41,10 @@
     "@types/aws-lambda": "^8.10.164",
     "@types/node": "^22.20.7",
     "esbuild": "^0.28.2",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }
