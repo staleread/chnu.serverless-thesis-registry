@@ -1,0 +1,109 @@
+import {
+  AbortMultipartUploadCommand,
+  DeleteBucketCommand,
+  DeleteObjectsCommand,
+  HeadBucketCommand,
+  ListMultipartUploadsCommand,
+  ListObjectVersionsCommand,
+  NoSuchBucket,
+  NoSuchUpload,
+  NotFound,
+  type ObjectIdentifier,
+  type S3Client,
+} from "@aws-sdk/client-s3";
+import { ifExists } from "@common/aws/if-exists.util";
+
+const PAGE_SIZE = 1000;
+
+export interface EmptiedBucket {
+  deletedVersions: number;
+  abortedUploads: number;
+}
+
+/** Every call passes ExpectedBucketOwner, so a same-named bucket of another account is never touched. */
+export class S3Bucket {
+  constructor(
+    private readonly client: S3Client,
+    readonly name: string,
+    private readonly expectedOwner: string,
+  ) {}
+
+  async exists(): Promise<boolean> {
+    const result = await ifExists(
+      () => this.client.send(new HeadBucketCommand(this.target())),
+      NotFound,
+      NoSuchBucket,
+    );
+
+    return result !== undefined;
+  }
+
+  /** Deletes every object version and delete marker, and aborts incomplete multipart uploads. */
+  async empty(): Promise<EmptiedBucket> {
+    return {
+      deletedVersions: await this.deleteAllVersions(),
+      abortedUploads: await this.abortMultipartUploads(),
+    };
+  }
+
+  async delete(): Promise<void> {
+    await this.client.send(new DeleteBucketCommand(this.target()));
+  }
+
+  private async deleteAllVersions(): Promise<number> {
+    let total = 0;
+
+    for (;;) {
+      // One page at a time, always from the beginning: deleted entries drop out of the listing.
+      const page = await this.client.send(new ListObjectVersionsCommand({ ...this.target(), MaxKeys: PAGE_SIZE }));
+      const objects: ObjectIdentifier[] = [...(page.Versions ?? []), ...(page.DeleteMarkers ?? [])]
+        .flatMap(({ Key, VersionId }) => (Key ? [{ Key, VersionId }] : []))
+        .slice(0, PAGE_SIZE);
+
+      if (objects.length === 0) return total;
+
+      const result = await this.client.send(
+        new DeleteObjectsCommand({ ...this.target(), Delete: { Quiet: true, Objects: objects } }),
+      );
+
+      // DeleteObjects succeeds even when individual deletions fail.
+      if (result.Errors?.length) {
+        throw new Error(`some objects could not be deleted: ${JSON.stringify(result.Errors)}`);
+      }
+
+      total += objects.length;
+    }
+  }
+
+  private async abortMultipartUploads(): Promise<number> {
+    let aborted = 0;
+    let keyMarker: string | undefined;
+    let uploadIdMarker: string | undefined;
+
+    for (;;) {
+      const page = await this.client.send(
+        new ListMultipartUploadsCommand({ ...this.target(), KeyMarker: keyMarker, UploadIdMarker: uploadIdMarker }),
+      );
+
+      for (const { Key, UploadId } of page.Uploads ?? []) {
+        if (!Key || !UploadId) continue;
+
+        const result = await ifExists(
+          () => this.client.send(new AbortMultipartUploadCommand({ ...this.target(), Key, UploadId })),
+          NoSuchUpload,
+        );
+
+        if (result) aborted++;
+      }
+
+      if (!page.IsTruncated) return aborted;
+
+      keyMarker = page.NextKeyMarker;
+      uploadIdMarker = page.NextUploadIdMarker;
+    }
+  }
+
+  private target() {
+    return { Bucket: this.name, ExpectedBucketOwner: this.expectedOwner };
+  }
+}

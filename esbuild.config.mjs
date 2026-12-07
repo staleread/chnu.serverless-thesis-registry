@@ -1,7 +1,7 @@
 import { build } from "esbuild";
 
 await build({
-  entryPoints: ["src/main.ts"],
+  entryPoints: ["handlers/thesis-import.ts"],
   outfile: "dist/index.mjs",
   bundle: true,
   platform: "node",

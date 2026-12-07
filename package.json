@@ -4,10 +4,11 @@
   "description": "",
   "type": "module",
   "scripts": {
-    "test": "node --import tsx --test \"src/**/*.spec.ts\"",
+    "test": "node --import tsx --test \"lib/**/*.spec.ts\"",
     "typecheck": "tsc",
     "build": "node esbuild.config.mjs",
-    "generate:test-files": "tsx scripts/generate-test-files.ts"
+    "generate:test-files": "tsx scripts/generate-test-files.ts",
+    "cleanup": "tsx scripts/cleanup.ts"
   },
   "keywords": [],
   "author": "",
@@ -26,6 +27,12 @@
     "@aws-sdk/lib-dynamodb": "^3.1178.0"
   },
   "devDependencies": {
+    "@aws-sdk/client-cloudwatch": "^3.1185.0",
+    "@aws-sdk/client-cloudwatch-logs": "^3.1185.0",
+    "@aws-sdk/client-iam": "^3.1185.0",
+    "@aws-sdk/client-lambda": "^3.1185.0",
+    "@aws-sdk/client-sqs": "^3.1185.0",
+    "@aws-sdk/client-sts": "^3.1185.0",
     "@types/aws-lambda": "^8.10.164",
     "@types/node": "^22.20.7",
     "esbuild": "^0.28.2",

@@ -136,10 +136,10 @@
 }
 ```
 
-Обробник проходить усі елементи `Records`, а розбір події винесено в окрему
-функцію `parseS3Event`:
+Обробник проходить усі елементи `Records`, а розбір події винесено в окремий
+клас `S3EventParser`:
 
-#raw(read("../src/handler.ts"), lang: "ts", block: true)
+#raw(read("../handlers/thesis-import.ts"), lang: "ts", block: true)
 
 *Чому розбір події відокремлено від бізнес-логіки?*
 

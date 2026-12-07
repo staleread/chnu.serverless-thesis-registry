@@ -10,7 +10,12 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "paths": {
+      "@lib/*": ["./lib/*"],
+      "@common/*": ["./lib/common/*"],
+      "@config/*": ["./lib/config/*"]
+    }
   },
-  "include": ["src", "scripts"]
+  "include": ["lib", "handlers", "scripts"]
 }
