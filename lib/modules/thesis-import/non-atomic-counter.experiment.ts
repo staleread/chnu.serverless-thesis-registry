@@ -1,13 +1,13 @@
 // EXPERIMENT-ONLY: deliberately loses updates under concurrency (read-modify-write).
-// To remove: delete this file and its spec, and in handlers/thesis-import.ts replace selectStatisticsRepository(...)
-// with new DynamoDbStatisticsRepository(documentClient, tableName) (and fix the import).
+// To remove: delete this file and its spec, and in handlers/thesis-import.ts replace selectStaleRejectionCounter(...)
+// with new DynamoDbStaleRejectionCounter(documentClient, tableName) (and fix the import).
 import { setTimeout } from "node:timers/promises";
 import { GetCommand, UpdateCommand, type DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { epochSeconds, type Clock } from "@infrastructure/storage/dynamodb/epoch-seconds.util";
 import type { Logger } from "@infrastructure/logger/json.logger";
-import { DynamoDbStatisticsRepository, type StatisticsRepository } from "./statistics.repository";
+import { DynamoDbStaleRejectionCounter, type StaleRejectionCounter } from "./stale-rejection.counter";
 
-export class NonAtomicStatisticsRepository implements StatisticsRepository {
+export class NonAtomicStaleRejectionCounter implements StaleRejectionCounter {
   constructor(
     private readonly client: DynamoDBDocumentClient,
     private readonly tableName: string,
@@ -16,10 +16,10 @@ export class NonAtomicStatisticsRepository implements StatisticsRepository {
     private readonly delayMs: number = 0,
   ) {}
 
-  async addStaleRejections(count: number): Promise<void> {
-    if (count <= 0) return;
+  async increment(by: number): Promise<void> {
+    if (by <= 0) return;
 
-    this.logger.warn("EXPERIMENT: non-atomic rejection counter is active", { count, delayMs: this.delayMs });
+    this.logger.warn("EXPERIMENT: non-atomic rejection counter is active", { count: by, delayMs: this.delayMs });
 
     const key = { PK: "STAT#rejected_updates" };
     const { Item } = await this.client.send(
@@ -34,19 +34,19 @@ export class NonAtomicStatisticsRepository implements StatisticsRepository {
         TableName: this.tableName,
         Key: key,
         UpdateExpression: "SET rejectedCount = :value, updatedAt = :now",
-        ExpressionAttributeValues: { ":value": (Item?.rejectedCount ?? 0) + count, ":now": this.now() },
+        ExpressionAttributeValues: { ":value": (Item?.rejectedCount ?? 0) + by, ":now": this.now() },
       }),
     );
   }
 }
 
-export function selectStatisticsRepository(
+export function selectStaleRejectionCounter(
   env: NodeJS.ProcessEnv,
   client: DynamoDBDocumentClient,
   tableName: string,
   logger: Logger,
-): StatisticsRepository {
-  if (env.EXPERIMENT_NON_ATOMIC_COUNTER !== "true") return new DynamoDbStatisticsRepository(client, tableName);
+): StaleRejectionCounter {
+  if (env.EXPERIMENT_NON_ATOMIC_COUNTER !== "true") return new DynamoDbStaleRejectionCounter(client, tableName);
 
   const delayMs = Number(env.NON_ATOMIC_DELAY_MS ?? 0);
 
@@ -54,5 +54,5 @@ export function selectStatisticsRepository(
     throw new Error("NON_ATOMIC_DELAY_MS must be a non-negative integer");
   }
 
-  return new NonAtomicStatisticsRepository(client, tableName, logger, epochSeconds, delayMs);
+  return new NonAtomicStaleRejectionCounter(client, tableName, logger, epochSeconds, delayMs);
 }

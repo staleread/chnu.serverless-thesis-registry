@@ -7,7 +7,7 @@ import { S3EventParser } from "@infrastructure/storage/s3/s3-event.parser";
 import { S3StorageService } from "@infrastructure/storage/s3/s3-storage.service";
 import { loadAppConfig } from "@config/app.config";
 import { ThesisImportService } from "@modules/thesis-import/thesis-import.service";
-import { selectStatisticsRepository } from "@modules/thesis-import/non-atomic-counter.experiment";
+import { selectStaleRejectionCounter } from "@modules/thesis-import/non-atomic-counter.experiment";
 import { DynamoDbThesisRepository } from "@modules/thesis-import/thesis.repository";
 import { DynamoDbIdempotencyRepository } from "@services/idempotency/idempotency.repository";
 import { IdempotencyService } from "@services/idempotency/idempotency.service";
@@ -21,7 +21,7 @@ const eventParser = new S3EventParser();
 const thesisImportService = new ThesisImportService(
   new IdempotencyService(new DynamoDbIdempotencyRepository(documentClient, tableName), logger),
   new DynamoDbThesisRepository(documentClient, tableName),
-  selectStatisticsRepository(process.env, documentClient, tableName, logger),
+  selectStaleRejectionCounter(process.env, documentClient, tableName, logger),
   new S3StorageService(new S3Client({})),
   logger,
 );

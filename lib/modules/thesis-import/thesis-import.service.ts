@@ -4,8 +4,8 @@ import type { ObjectStorage } from "@infrastructure/storage/s3/s3-storage.servic
 import type { IdempotencyService } from "@services/idempotency/idempotency.service";
 import { InvalidInputError } from "./invalid-input.error";
 import type { ThesisRecord } from "./record.interface";
-import { RecordsParser, type ParsedRecords } from "./records.parser";
-import type { StatisticsRepository } from "./statistics.repository";
+import { RecordsParser } from "./records.parser";
+import type { StaleRejectionCounter } from "./stale-rejection.counter";
 import type { ThesisRepository } from "./thesis.repository";
 
 interface SaveResult {
@@ -19,45 +19,37 @@ export class ThesisImportService {
   constructor(
     private readonly idempotency: IdempotencyService,
     private readonly theses: ThesisRepository,
-    private readonly statistics: StatisticsRepository,
+    private readonly staleRejections: StaleRejectionCounter,
     private readonly storage: ObjectStorage,
     private readonly logger: Logger,
   ) {}
 
   importFileOnce(object: S3ObjectRef): Promise<void> {
-    return this.idempotency.withIdempotency(object, (logContext) => this.importFile(object, logContext));
-  }
+    return this.idempotency.withIdempotency(object, async (logContext) => {
+      const theses = this.parseValidTheses(await this.storage.readText(object), logContext);
 
-  private async importFile(object: S3ObjectRef, logContext: LogFields): Promise<void> {
-    const text = await this.storage.readText(object);
-    const parsed = this.parseOrReportInvalidFile(text, logContext);
+      if (!theses) return;
 
-    if (!parsed) return;
+      const { accepted, stale } = await this.saveTheses(theses);
 
-    if (parsed.invalid.length > 0) {
-      this.logger.warn("invalid records skipped", {
-        ...logContext,
-        count: parsed.invalid.length,
-        examples: parsed.invalid.slice(0, 20),
-      });
-    }
-
-    const { accepted, stale } = await this.saveTheses(parsed.valid);
-
-    await this.statistics.addStaleRejections(stale);
-
-    this.logger.info("processed", {
-      ...logContext,
-      size: object.size,
-      accepted,
-      rejectedStale: stale,
-      invalid: parsed.invalid.length,
+      this.logger.info("processed", { ...logContext, size: object.size, accepted, rejectedStale: stale });
     });
   }
 
-  private parseOrReportInvalidFile(text: string, logContext: LogFields): ParsedRecords | null {
+  /** Logs invalid records and returns the valid ones; returns null when the file itself is invalid. */
+  private parseValidTheses(text: string, logContext: LogFields): ThesisRecord[] | null {
     try {
-      return this.recordsParser.parse(text);
+      const { valid, invalid } = this.recordsParser.parse(text);
+
+      if (invalid.length) {
+        this.logger.warn("invalid records skipped", {
+          ...logContext,
+          count: invalid.length,
+          examples: invalid.slice(0, 20),
+        });
+      }
+
+      return valid;
     } catch (error) {
       if (!(error instanceof InvalidInputError)) {
         throw error;
@@ -69,6 +61,7 @@ export class ThesisImportService {
     }
   }
 
+  /** Saves each record unless a newer version is stored, and counts the stale ones. */
   private async saveTheses(theses: ThesisRecord[]): Promise<SaveResult> {
     const result: SaveResult = { accepted: 0, stale: 0 };
 
@@ -79,6 +72,8 @@ export class ThesisImportService {
         result.stale++;
       }
     }
+
+    await this.staleRejections.increment(result.stale);
 
     return result;
   }

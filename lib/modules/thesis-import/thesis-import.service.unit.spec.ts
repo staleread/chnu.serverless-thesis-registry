@@ -37,7 +37,7 @@ function setup({
     guarded: [] as S3ObjectRef[],
     reads: [] as S3ObjectRef[],
     saves: [] as ThesisRecord[],
-    staleCounts: [] as number[],
+    increments: [] as number[],
     infos: [] as [string, LogFields | undefined][],
     warnings: [] as string[],
   };
@@ -66,8 +66,8 @@ function setup({
       },
     },
     {
-      async addStaleRejections(count) {
-        calls.staleCounts.push(count);
+      async increment(by) {
+        calls.increments.push(by);
       },
     },
     {
@@ -92,7 +92,7 @@ describe("ThesisImportService.importFileOnce", () => {
     expect(calls.guarded).toStrictEqual([object]);
     expect(calls.reads).toStrictEqual([object]);
     expect(calls.saves).toStrictEqual([thesis("a"), thesis("b")]);
-    expect(calls.staleCounts).toStrictEqual([0]);
+    expect(calls.increments).toStrictEqual([0]);
   });
 
   it("logs the result with the idempotency context", async () => {
@@ -100,9 +100,7 @@ describe("ThesisImportService.importFileOnce", () => {
 
     await service.importFileOnce(object);
 
-    expect(calls.infos).toStrictEqual([
-      ["processed", { ...context, size: 100, accepted: 2, rejectedStale: 0, invalid: 0 }],
-    ]);
+    expect(calls.infos).toStrictEqual([["processed", { ...context, size: 100, accepted: 2, rejectedStale: 0 }]]);
   });
 
   it("counts records rejected as stale", async () => {
@@ -111,7 +109,7 @@ describe("ThesisImportService.importFileOnce", () => {
 
     await service.importFileOnce(object);
 
-    expect(calls.staleCounts).toStrictEqual([2]);
+    expect(calls.increments).toStrictEqual([2]);
   });
 
   it("skips invalid records and saves the valid ones", async () => {
@@ -134,7 +132,7 @@ describe("ThesisImportService.importFileOnce", () => {
       await service.importFileOnce(object);
 
       expect(calls.saves).toStrictEqual([]);
-      expect(calls.staleCounts).toStrictEqual([]);
+      expect(calls.increments).toStrictEqual([]);
       expect(calls.warnings).toStrictEqual(["invalid input file, nothing processed"]);
     });
   }
@@ -146,7 +144,7 @@ describe("ThesisImportService.importFileOnce", () => {
 
       await expect(service.importFileOnce(object)).rejects.toBe(error);
 
-      expect(calls.staleCounts).toStrictEqual([]);
+      expect(calls.increments).toStrictEqual([]);
     });
   }
 });

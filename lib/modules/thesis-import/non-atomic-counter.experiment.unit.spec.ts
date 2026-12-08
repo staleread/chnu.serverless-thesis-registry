@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { setTimeout as sleep } from "node:timers/promises";
 import { GetCommand, UpdateCommand, type DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import type { Logger } from "@infrastructure/logger/json.logger";
-import { NonAtomicStatisticsRepository, selectStatisticsRepository } from "./non-atomic-counter.experiment";
-import { DynamoDbStatisticsRepository } from "./statistics.repository";
+import { NonAtomicStaleRejectionCounter, selectStaleRejectionCounter } from "./non-atomic-counter.experiment";
+import { DynamoDbStaleRejectionCounter } from "./stale-rejection.counter";
 
 function setup({ item, readError }: { item?: Record<string, unknown>; readError?: Error } = {}) {
   const commands: unknown[] = [];
@@ -24,27 +24,27 @@ function setup({ item, readError }: { item?: Record<string, unknown>; readError?
     error: () => {},
   };
 
-  const repository = new NonAtomicStatisticsRepository(client, "table", logger, () => 1000);
+  const counter = new NonAtomicStaleRejectionCounter(client, "table", logger, () => 1000);
 
-  return { client, logger, repository, commands, warnings };
+  return { client, logger, counter, commands, warnings };
 }
 
-describe("selectStatisticsRepository", () => {
+describe("selectStaleRejectionCounter", () => {
   it('selects the non-atomic variant when the flag is exactly "true"', () => {
     const { client, logger } = setup();
 
-    const repository = selectStatisticsRepository({ EXPERIMENT_NON_ATOMIC_COUNTER: "true" }, client, "table", logger);
+    const counter = selectStaleRejectionCounter({ EXPERIMENT_NON_ATOMIC_COUNTER: "true" }, client, "table", logger);
 
-    expect(repository).toBeInstanceOf(NonAtomicStatisticsRepository);
+    expect(counter).toBeInstanceOf(NonAtomicStaleRejectionCounter);
   });
 
   for (const value of [undefined, "", "false", "TRUE", "1", " true"]) {
-    it(`keeps the atomic repository when the flag is ${JSON.stringify(value) ?? "unset"}`, () => {
+    it(`keeps the atomic counter when the flag is ${JSON.stringify(value) ?? "unset"}`, () => {
       const { client, logger } = setup();
 
-      const repository = selectStatisticsRepository({ EXPERIMENT_NON_ATOMIC_COUNTER: value }, client, "table", logger);
+      const counter = selectStaleRejectionCounter({ EXPERIMENT_NON_ATOMIC_COUNTER: value }, client, "table", logger);
 
-      expect(repository).toBeInstanceOf(DynamoDbStatisticsRepository);
+      expect(counter).toBeInstanceOf(DynamoDbStaleRejectionCounter);
     });
   }
 });
@@ -54,9 +54,9 @@ describe("NON_ATOMIC_DELAY_MS", () => {
 
   it("waits between the read and the write", async () => {
     const { client, logger, commands } = setup();
-    const repository = selectStatisticsRepository({ ...enabled, NON_ATOMIC_DELAY_MS: "100" }, client, "table", logger);
+    const counter = selectStaleRejectionCounter({ ...enabled, NON_ATOMIC_DELAY_MS: "100" }, client, "table", logger);
 
-    const pending = repository.addStaleRejections(1);
+    const pending = counter.increment(1);
     await sleep(30);
     expect(commands.length).toBe(1);
 
@@ -69,21 +69,21 @@ describe("NON_ATOMIC_DELAY_MS", () => {
       const { client, logger } = setup();
 
       expect(() =>
-        selectStatisticsRepository({ ...enabled, NON_ATOMIC_DELAY_MS: value }, client, "table", logger),
+        selectStaleRejectionCounter({ ...enabled, NON_ATOMIC_DELAY_MS: value }, client, "table", logger),
       ).toThrow(/NON_ATOMIC_DELAY_MS/);
     });
   }
 });
 
-describe("NonAtomicStatisticsRepository.addStaleRejections", () => {
+describe("NonAtomicStaleRejectionCounter.increment", () => {
   for (const [name, item, expected] of [
     ["adds to the stored value", { rejectedCount: 5 }, 8],
     ["starts from zero when the item is missing", undefined, 3],
   ] as const) {
     it(`${name} with a consistent read followed by a plain write`, async () => {
-      const { repository, commands, warnings } = setup({ item });
+      const { counter, commands, warnings } = setup({ item });
 
-      await repository.addStaleRejections(3);
+      await counter.increment(3);
 
       const [read, write] = commands;
       expect(commands.length).toBe(2);
@@ -105,9 +105,9 @@ describe("NonAtomicStatisticsRepository.addStaleRejections", () => {
   }
 
   it("does nothing when there are no rejections", async () => {
-    const { repository, commands, warnings } = setup();
+    const { counter, commands, warnings } = setup();
 
-    await repository.addStaleRejections(0);
+    await counter.increment(0);
 
     expect(commands).toStrictEqual([]);
     expect(warnings).toStrictEqual([]);
@@ -115,9 +115,9 @@ describe("NonAtomicStatisticsRepository.addStaleRejections", () => {
 
   it("propagates a read failure without writing", async () => {
     const error = new Error("AccessDeniedException");
-    const { repository, commands } = setup({ readError: error });
+    const { counter, commands } = setup({ readError: error });
 
-    await expect(repository.addStaleRejections(1)).rejects.toBe(error);
+    await expect(counter.increment(1)).rejects.toBe(error);
 
     expect(commands.length).toBe(1);
   });
