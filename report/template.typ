@@ -50,17 +50,15 @@
 
 
   show heading.where(level: 2): it => {
-    if it.body.has("text") and it.body.text.starts-with("Завдання") {
-      chapter-counter.step()
-      counter(math.equation).update(0)
-      counter(figure).update(0)
-    }
+    chapter-counter.step()
+    counter(math.equation).update(0)
+    counter(figure).update(0)
     it
   }
 
   show raw.where(block: true): it => {
     set par(first-line-indent: 0pt)
-    set text(font: "Liberation Mono", size: 10pt)
+    set text(font: "Liberation Mono", size: 9pt)
     it
   }
 
