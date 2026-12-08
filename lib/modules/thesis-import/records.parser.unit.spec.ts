@@ -1,18 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { createThesisRecord } from "@tests/factory/thesis-record.factory";
 import { InvalidInputError } from "./invalid-input.error";
-import type { ThesisRecord } from "./record.interface";
 import { RecordsParser } from "./records.parser";
 
 const parser = new RecordsParser();
 
-const thesis: ThesisRecord = {
-  id: "a",
-  title: "Title",
-  author: "Author",
-  supervisor: "Supervisor",
-  abstract: "Abstract",
-  updatedAt: 1,
-};
+const thesis = createThesisRecord();
 
 describe("RecordsParser.parse", () => {
   it("accepts valid records", () => {

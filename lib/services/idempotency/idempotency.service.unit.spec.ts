@@ -1,78 +1,37 @@
 import { describe, expect, it } from "vitest";
-import type { Logger } from "@infrastructure/logger/json.logger";
-import type { S3ObjectRef } from "@infrastructure/storage/s3/s3-object.interface";
-import type { FinalEventStatus } from "./idempotency.repository";
-import { IdempotencyService, type IdempotencyContext } from "./idempotency.service";
+import { createIdempotencyFixture } from "@tests/factory/idempotency.factory";
+import { createS3ObjectRef } from "@tests/factory/s3-object.factory";
+import type { IdempotencyContext } from "./idempotency.service";
 
-const object: S3ObjectRef = {
-  bucket: "test-bucket",
-  key: "incoming/batch.json",
-  eTag: "etag-1",
-  versionId: null,
-  size: 100,
-  eventTime: null,
-};
-
+const object = createS3ObjectRef();
 const idemKey = "test-bucket/incoming/batch.json#etag-1";
-
-function setup({ claimed = true, markError }: { claimed?: boolean; markError?: Error } = {}) {
-  const calls = {
-    claims: [] as string[],
-    statuses: [] as [string, FinalEventStatus][],
-    work: [] as IdempotencyContext[],
-    infos: [] as string[],
-    warnings: [] as string[],
-  };
-
-  const logger: Logger = {
-    info: (msg) => void calls.infos.push(msg),
-    warn: (msg) => void calls.warnings.push(msg),
-    error: () => {},
-  };
-
-  const service = new IdempotencyService(
-    {
-      async tryClaim(key) {
-        calls.claims.push(key);
-        return claimed;
-      },
-      async markFinished(key, status) {
-        calls.statuses.push([key, status]);
-        if (markError) throw markError;
-      },
-    },
-    logger,
-  );
-
-  const work = async (context: IdempotencyContext) => void calls.work.push(context);
-
-  return { service, calls, work };
-}
 
 describe("IdempotencyService.withIdempotency", () => {
   it("claims the object, runs the work with the log context and marks it COMPLETED", async () => {
-    const { service, calls, work } = setup();
+    const { service, calls } = createIdempotencyFixture();
+    const contexts: IdempotencyContext[] = [];
 
-    await service.withIdempotency(object, work);
+    await service.withIdempotency(object, async (context) => void contexts.push(context));
 
     expect(calls.claims).toStrictEqual([idemKey]);
-    expect(calls.work).toStrictEqual([{ bucket: "test-bucket", key: "incoming/batch.json", idemKey }]);
+    expect(contexts).toStrictEqual([{ bucket: "test-bucket", key: "incoming/batch.json", idemKey }]);
     expect(calls.statuses).toStrictEqual([[idemKey, "COMPLETED"]]);
   });
 
   it("skips the work for a duplicate event", async () => {
-    const { service, calls, work } = setup({ claimed: false });
+    const { service, calls, logger } = createIdempotencyFixture({ claimed: false });
+    let ran = false;
 
-    await service.withIdempotency(object, work);
+    await service.withIdempotency(object, async () => void (ran = true));
 
-    expect(calls.work).toStrictEqual([]);
+    expect(ran).toBe(false);
     expect(calls.statuses).toStrictEqual([]);
-    expect(calls.infos).toStrictEqual(["duplicate, skipped"]);
+    expect(logger.messages("info")).toStrictEqual(["duplicate, skipped"]);
   });
 
   it("marks the event FAILED and rethrows when the work fails", async () => {
     const error = new Error("boom");
-    const { service, calls } = setup();
+    const { service, calls } = createIdempotencyFixture();
 
     await expect(service.withIdempotency(object, () => Promise.reject(error))).rejects.toBe(error);
 
@@ -81,11 +40,11 @@ describe("IdempotencyService.withIdempotency", () => {
 
   it("rethrows the original error when marking FAILED also fails", async () => {
     const error = new Error("work failed");
-    const { service, calls } = setup({ markError: new Error("mark failed") });
+    const { service, calls, logger } = createIdempotencyFixture({ markError: new Error("mark failed") });
 
     await expect(service.withIdempotency(object, () => Promise.reject(error))).rejects.toBe(error);
 
     expect(calls.statuses).toStrictEqual([[idemKey, "FAILED"]]);
-    expect(calls.warnings).toStrictEqual(["could not mark event as FAILED"]);
+    expect(logger.messages("warn")).toStrictEqual(["could not mark event as FAILED"]);
   });
 });

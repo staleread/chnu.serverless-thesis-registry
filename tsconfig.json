@@ -15,8 +15,9 @@
       "@infrastructure/*": ["./lib/infrastructure/*"],
       "@modules/*": ["./lib/modules/*"],
       "@services/*": ["./lib/services/*"],
-      "@config/*": ["./lib/config/*"]
+      "@config/*": ["./lib/config/*"],
+      "@tests/*": ["./tests/*"]
     }
   },
-  "include": ["lib", "handlers", "scripts"]
+  "include": ["lib", "handlers", "scripts", "tests"]
 }
