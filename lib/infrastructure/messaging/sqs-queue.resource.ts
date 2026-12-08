@@ -14,10 +14,6 @@ export class SqsQueue {
     private readonly ownerAccount: string,
   ) {}
 
-  /**
-   * Deletes all messages and keeps the queue. Returns false when the queue does not exist.
-   * SQS allows one purge per 60 s; a purge already in progress counts as done.
-   */
   async purge(): Promise<boolean> {
     const found = await ifExists(
       () =>
@@ -28,6 +24,7 @@ export class SqsQueue {
     if (!found?.QueueUrl) return false;
 
     const { QueueUrl } = found;
+    // SQS allows one purge per 60 s; one already in progress empties the queue all the same.
     const result = await ifExists(
       () => this.client.send(new PurgeQueueCommand({ QueueUrl })).then(() => true),
       PurgeQueueInProgress,

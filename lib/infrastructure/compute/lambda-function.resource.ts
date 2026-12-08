@@ -12,7 +12,6 @@ export class LambdaFunction {
     readonly name: string,
   ) {}
 
-  /** Returns false when the function was already gone. */
   async delete(): Promise<boolean> {
     const found = await ifExists(
       () => this.client.send(new GetFunctionConfigurationCommand({ FunctionName: this.name })),

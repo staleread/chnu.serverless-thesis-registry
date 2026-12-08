@@ -1,6 +1,5 @@
 import { createInterface } from "node:readline/promises";
 
-/** Asks the user to type `expected` exactly. Refuses to run without an interactive terminal. */
 export async function confirmByTyping(question: string, expected: string): Promise<boolean> {
   if (!process.stdin.isTTY) {
     throw new Error("confirmation requires an interactive terminal");

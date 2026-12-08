@@ -2,7 +2,6 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: {
-    // Resolve @infrastructure/*, @modules/*, @services/*, @config/* from tsconfig.json "paths".
     tsconfigPaths: true,
   },
   test: {

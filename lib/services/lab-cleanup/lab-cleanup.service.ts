@@ -1,20 +1,12 @@
 import type { Logger } from "@infrastructure/logger/json.logger";
 import type { LabResources } from "./lab-resources";
 
-/**
- * Removes what the lab costs money for, in a fixed order: the function first, so that no invocation
- * writes to the other resources while they are cleaned; then the bucket's input prefix, the failure
- * queue's messages, the table and the log group. IAM, alarms, the bucket and the queue are kept:
- * they cost nothing while idle. Safe to re-run: what is already gone is skipped. Any other error
- * (AccessDenied included) stops the cleanup.
- */
 export class LabCleanup {
   constructor(
     private readonly lab: LabResources,
     private readonly logger: Logger,
   ) {}
 
-  /** Read-only: fails unless the credentials belong to the lab's account. */
   async checkCaller(): Promise<void> {
     this.logger.info(`caller: ${await this.lab.account.assertCaller()}`);
   }
@@ -33,8 +25,8 @@ export class LabCleanup {
     ].join("\n");
   }
 
-  /** Destructive. Call only after the description has been shown and confirmed. */
   async run(): Promise<void> {
+    // First, so that no invocation writes to the resources being cleaned.
     await this.deleteFunction();
     await this.emptyInputPrefix();
     await this.purgeQueue();

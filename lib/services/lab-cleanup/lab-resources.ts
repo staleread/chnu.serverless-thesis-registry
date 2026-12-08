@@ -12,7 +12,6 @@ import { DynamoDbTable } from "@infrastructure/storage/dynamodb/dynamodb-table.r
 import { S3Bucket } from "@infrastructure/storage/s3/s3-bucket.resource";
 import type { LabConfig } from "@config/lab.config";
 
-/** Handles to the deployed Lab 4 resources. Credentials come from the default chain (AWS_PROFILE). */
 export class LabResources {
   readonly account: AwsAccount;
   readonly bucket: S3Bucket;

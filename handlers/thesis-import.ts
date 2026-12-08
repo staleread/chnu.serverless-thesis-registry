@@ -12,7 +12,6 @@ import { DynamoDbThesisRepository } from "@modules/thesis-import/thesis.reposito
 import { DynamoDbIdempotencyRepository } from "@services/idempotency/idempotency.repository";
 import { IdempotencyService } from "@services/idempotency/idempotency.service";
 
-// Built once per execution environment and reused by warm invocations.
 const { tableName } = loadAppConfig(process.env);
 const documentClient = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const logger = new JsonLogger();

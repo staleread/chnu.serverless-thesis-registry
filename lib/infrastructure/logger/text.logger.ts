@@ -1,6 +1,5 @@
 import type { LogFields, Logger } from "./json.logger";
 
-/** Human-readable logger for scripts: "[2026-12-07T10:00:00Z] message {fields}". */
 export class TextLogger implements Logger {
   info(msg: string, fields?: LogFields): void {
     console.log(this.format(msg, fields));

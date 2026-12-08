@@ -6,7 +6,6 @@ export class AwsAccount {
     readonly id: string,
   ) {}
 
-  /** Fails unless the current credentials belong to this account; returns the caller ARN. */
   async assertCaller(): Promise<string> {
     const { Account, Arn } = await this.client.send(new GetCallerIdentityCommand({}));
 

@@ -1,9 +1,7 @@
-/** The deployed Lab 4 resources, as the scripts see them. */
 export interface LabConfig {
   region: string;
   account: string;
   bucket: string;
-  /** The lab's objects in the bucket. The cleanup empties only this prefix and keeps the bucket. */
   inputPrefix: string;
   table: string;
   queue: string;

@@ -1,8 +1,4 @@
-// Removes the billable Lab 4 resources: the function, the objects under the input prefix, the
-// failure queue's messages, the table and the log group. IAM, alarms, the bucket and the queue
-// are kept. Run manually, with credentials that are allowed to delete (the deployment user is
-// not). Shows what will be deleted first and asks to type the function name.
-//
+// Needs credentials that are allowed to delete; the deployment user is not.
 // Usage: AWS_PROFILE=serverless-labs pnpm cleanup
 import { confirmByTyping } from "@infrastructure/cli/confirm.util";
 import { TextLogger } from "@infrastructure/logger/text.logger";

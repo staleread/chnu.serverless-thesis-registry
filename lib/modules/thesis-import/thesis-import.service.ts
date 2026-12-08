@@ -36,7 +36,6 @@ export class ThesisImportService {
     });
   }
 
-  /** Logs invalid records and returns the valid ones; returns null when the file itself is invalid. */
   private parseValidTheses(text: string, logContext: LogFields): ThesisRecord[] | null {
     try {
       const { valid, invalid } = this.recordsParser.parse(text);
@@ -61,7 +60,6 @@ export class ThesisImportService {
     }
   }
 
-  /** Saves each record unless a newer version is stored, and counts the stale ones. */
   private async saveTheses(theses: ThesisRecord[]): Promise<SaveResult> {
     const result: SaveResult = { accepted: 0, stale: 0 };
 

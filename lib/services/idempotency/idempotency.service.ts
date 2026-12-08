@@ -12,11 +12,6 @@ export class IdempotencyService {
     private readonly logger: Logger,
   ) {}
 
-  /**
-   * Runs `work` at most once per object version: skips it when another invocation has completed
-   * or is still processing the object, and marks the entry COMPLETED or FAILED afterwards.
-   * An error from `work` is rethrown, so the invocation fails and is retried.
-   */
   async withIdempotency(object: S3ObjectRef, work: (context: IdempotencyContext) => Promise<void>): Promise<void> {
     const idemKey = buildIdempotencyKey(object);
     const context: IdempotencyContext = { bucket: object.bucket, key: object.key, idemKey };

@@ -15,7 +15,6 @@ export class DynamoDbTable {
     readonly name: string,
   ) {}
 
-  /** Deletes the table and waits until it is gone. Returns false when it was already gone. */
   async delete(): Promise<boolean> {
     const described = await ifExists(
       () => this.client.send(new DescribeTableCommand({ TableName: this.name })),

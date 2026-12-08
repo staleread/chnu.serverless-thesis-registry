@@ -11,7 +11,6 @@ export class LogGroup {
     readonly name: string,
   ) {}
 
-  /** Returns false when the log group was already gone. */
   async delete(): Promise<boolean> {
     const result = await ifExists(
       () => this.client.send(new DeleteLogGroupCommand({ logGroupName: this.name })),

@@ -33,10 +33,6 @@ export class S3Bucket {
     return result !== undefined;
   }
 
-  /**
-   * Deletes every object version and delete marker under the prefix, and aborts its incomplete
-   * multipart uploads. Versions are listed even if versioning is off, so nothing is left billed.
-   */
   async emptyPrefix(prefix: string): Promise<EmptiedBucket> {
     return {
       deletedVersions: await this.deleteAllVersions(prefix),

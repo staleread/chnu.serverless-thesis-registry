@@ -48,7 +48,6 @@ function setup({
     error: () => {},
   };
 
-  // Always runs the work: claiming and marking are covered by the IdempotencyService spec.
   const idempotency = {
     async withIdempotency(ref: S3ObjectRef, work: (context: IdempotencyContext) => Promise<void>) {
       calls.guarded.push(ref);
