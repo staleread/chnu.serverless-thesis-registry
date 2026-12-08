@@ -1,13 +1,13 @@
 // EXPERIMENT-ONLY: deliberately loses updates under concurrency (read-modify-write).
-// To remove: delete this file and its spec, and in handlers/thesis-import.ts replace selectStatisticsStore(...)
-// with new StatisticsRepository(documentClient, tableName) (and fix the import).
+// To remove: delete this file and its spec, and in handlers/thesis-import.ts replace selectStatisticsRepository(...)
+// with new DynamoDbStatisticsRepository(documentClient, tableName) (and fix the import).
 import { setTimeout } from "node:timers/promises";
 import { GetCommand, UpdateCommand, type DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { epochSeconds, type Clock } from "@infrastructure/storage/dynamodb/epoch-seconds.util";
 import type { Logger } from "@infrastructure/logger/json.logger";
-import { StatisticsRepository, type StatisticsStore } from "./statistics.repository";
+import { DynamoDbStatisticsRepository, type StatisticsRepository } from "./statistics.repository";
 
-export class NonAtomicStatisticsRepository implements StatisticsStore {
+export class NonAtomicStatisticsRepository implements StatisticsRepository {
   constructor(
     private readonly client: DynamoDBDocumentClient,
     private readonly tableName: string,
@@ -40,13 +40,13 @@ export class NonAtomicStatisticsRepository implements StatisticsStore {
   }
 }
 
-export function selectStatisticsStore(
+export function selectStatisticsRepository(
   env: NodeJS.ProcessEnv,
   client: DynamoDBDocumentClient,
   tableName: string,
   logger: Logger,
-): StatisticsStore {
-  if (env.EXPERIMENT_NON_ATOMIC_COUNTER !== "true") return new StatisticsRepository(client, tableName);
+): StatisticsRepository {
+  if (env.EXPERIMENT_NON_ATOMIC_COUNTER !== "true") return new DynamoDbStatisticsRepository(client, tableName);
 
   const delayMs = Number(env.NON_ATOMIC_DELAY_MS ?? 0);
 

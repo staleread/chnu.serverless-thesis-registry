@@ -1,11 +1,11 @@
 import { UpdateCommand, type DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { epochSeconds, type Clock } from "@infrastructure/storage/dynamodb/epoch-seconds.util";
 
-export interface StatisticsStore {
+export interface StatisticsRepository {
   addStaleRejections(count: number): Promise<void>;
 }
 
-export class StatisticsRepository implements StatisticsStore {
+export class DynamoDbStatisticsRepository implements StatisticsRepository {
   constructor(
     private readonly client: DynamoDBDocumentClient,
     private readonly tableName: string,

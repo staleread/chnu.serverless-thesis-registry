@@ -1,6 +1,6 @@
 import { PutCommand, UpdateCommand, type DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
-import { tryConditionalWrite } from "./try-conditional-write.util";
-import { epochSeconds, type Clock } from "./epoch-seconds.util";
+import { tryConditionalWrite } from "@infrastructure/storage/dynamodb/try-conditional-write.util";
+import { epochSeconds, type Clock } from "@infrastructure/storage/dynamodb/epoch-seconds.util";
 
 const LEASE_SECONDS = 45;
 const TTL_SECONDS = 3 * 24 * 3600;
@@ -8,12 +8,12 @@ const TTL_SECONDS = 3 * 24 * 3600;
 export type EventStatus = "IN_PROGRESS" | "COMPLETED" | "FAILED";
 export type FinalEventStatus = Exclude<EventStatus, "IN_PROGRESS">;
 
-export interface IdempotencyStore {
+export interface IdempotencyRepository {
   tryClaim(idempotencyKey: string): Promise<boolean>;
   markFinished(idempotencyKey: string, status: FinalEventStatus): Promise<void>;
 }
 
-export class IdempotencyRepository implements IdempotencyStore {
+export class DynamoDbIdempotencyRepository implements IdempotencyRepository {
   constructor(
     private readonly client: DynamoDBDocumentClient,
     private readonly tableName: string,

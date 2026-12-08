@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { setTimeout as sleep } from "node:timers/promises";
 import { GetCommand, UpdateCommand, type DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import type { Logger } from "@infrastructure/logger/json.logger";
-import { NonAtomicStatisticsRepository, selectStatisticsStore } from "./non-atomic-counter.experiment";
-import { StatisticsRepository } from "./statistics.repository";
+import { NonAtomicStatisticsRepository, selectStatisticsRepository } from "./non-atomic-counter.experiment";
+import { DynamoDbStatisticsRepository } from "./statistics.repository";
 
 function setup({ item, readError }: { item?: Record<string, unknown>; readError?: Error } = {}) {
   const commands: unknown[] = [];
@@ -29,22 +29,22 @@ function setup({ item, readError }: { item?: Record<string, unknown>; readError?
   return { client, logger, repository, commands, warnings };
 }
 
-describe("selectStatisticsStore", () => {
+describe("selectStatisticsRepository", () => {
   it('selects the non-atomic variant when the flag is exactly "true"', () => {
     const { client, logger } = setup();
 
-    const store = selectStatisticsStore({ EXPERIMENT_NON_ATOMIC_COUNTER: "true" }, client, "table", logger);
+    const repository = selectStatisticsRepository({ EXPERIMENT_NON_ATOMIC_COUNTER: "true" }, client, "table", logger);
 
-    expect(store).toBeInstanceOf(NonAtomicStatisticsRepository);
+    expect(repository).toBeInstanceOf(NonAtomicStatisticsRepository);
   });
 
   for (const value of [undefined, "", "false", "TRUE", "1", " true"]) {
     it(`keeps the atomic repository when the flag is ${JSON.stringify(value) ?? "unset"}`, () => {
       const { client, logger } = setup();
 
-      const store = selectStatisticsStore({ EXPERIMENT_NON_ATOMIC_COUNTER: value }, client, "table", logger);
+      const repository = selectStatisticsRepository({ EXPERIMENT_NON_ATOMIC_COUNTER: value }, client, "table", logger);
 
-      expect(store).toBeInstanceOf(StatisticsRepository);
+      expect(repository).toBeInstanceOf(DynamoDbStatisticsRepository);
     });
   }
 });
@@ -54,9 +54,9 @@ describe("NON_ATOMIC_DELAY_MS", () => {
 
   it("waits between the read and the write", async () => {
     const { client, logger, commands } = setup();
-    const store = selectStatisticsStore({ ...enabled, NON_ATOMIC_DELAY_MS: "100" }, client, "table", logger);
+    const repository = selectStatisticsRepository({ ...enabled, NON_ATOMIC_DELAY_MS: "100" }, client, "table", logger);
 
-    const pending = store.addStaleRejections(1);
+    const pending = repository.addStaleRejections(1);
     await sleep(30);
     expect(commands.length).toBe(1);
 
@@ -68,9 +68,9 @@ describe("NON_ATOMIC_DELAY_MS", () => {
     it(`rejects ${JSON.stringify(value)}`, () => {
       const { client, logger } = setup();
 
-      expect(() => selectStatisticsStore({ ...enabled, NON_ATOMIC_DELAY_MS: value }, client, "table", logger)).toThrow(
-        /NON_ATOMIC_DELAY_MS/,
-      );
+      expect(() =>
+        selectStatisticsRepository({ ...enabled, NON_ATOMIC_DELAY_MS: value }, client, "table", logger),
+      ).toThrow(/NON_ATOMIC_DELAY_MS/);
     });
   }
 });

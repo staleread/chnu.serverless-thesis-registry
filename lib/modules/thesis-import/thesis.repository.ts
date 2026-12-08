@@ -2,11 +2,11 @@ import { PutCommand, type DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { tryConditionalWrite } from "@infrastructure/storage/dynamodb/try-conditional-write.util";
 import type { ThesisRecord } from "./record.interface";
 
-export interface ThesisStore {
+export interface ThesisRepository {
   putIfNewer(thesis: ThesisRecord): Promise<boolean>;
 }
 
-export class ThesisRepository implements ThesisStore {
+export class DynamoDbThesisRepository implements ThesisRepository {
   constructor(
     private readonly client: DynamoDBDocumentClient,
     private readonly tableName: string,

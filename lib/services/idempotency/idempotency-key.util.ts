@@ -1,4 +1,4 @@
-import type { S3ObjectRef } from "./s3-object.interface";
+import type { S3ObjectRef } from "@infrastructure/storage/s3/s3-object.interface";
 
 export function buildIdempotencyKey({ bucket, key, versionId, eTag }: S3ObjectRef): string {
   const version = versionId ?? eTag;

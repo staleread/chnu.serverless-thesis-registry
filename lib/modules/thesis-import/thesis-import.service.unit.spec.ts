@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Logger } from "@infrastructure/logger/json.logger";
-import type { FinalEventStatus } from "@infrastructure/storage/dynamodb/idempotency.repository";
+import type { Logger, LogFields } from "@infrastructure/logger/json.logger";
 import type { S3ObjectRef } from "@infrastructure/storage/s3/s3-object.interface";
+import type { IdempotencyContext, IdempotencyService } from "@services/idempotency/idempotency.service";
 import type { ThesisRecord } from "./record.interface";
 import { ThesisImportService } from "./thesis-import.service";
 
@@ -14,7 +14,7 @@ const object: S3ObjectRef = {
   eventTime: null,
 };
 
-const idempotencyKey = "test-bucket/incoming/batch.json#etag-1";
+const context: IdempotencyContext = { bucket: "test-bucket", key: "incoming/batch.json", idemKey: "idem-key" };
 
 function thesis(id: string): ThesisRecord {
   return { id, title: "Title", author: "Author", supervisor: "Supervisor", abstract: "Abstract", updatedAt: 1 };
@@ -22,47 +22,42 @@ function thesis(id: string): ThesisRecord {
 
 interface Scenario {
   content?: string;
-  claimed?: boolean;
   staleIds?: string[];
   readError?: Error;
   saveError?: Error;
-  markError?: Error;
 }
 
 function setup({
   content = JSON.stringify([thesis("a"), thesis("b")]),
-  claimed = true,
   staleIds = [],
   readError,
   saveError,
-  markError,
 }: Scenario = {}) {
   const calls = {
-    claims: [] as string[],
-    statuses: [] as [string, FinalEventStatus][],
+    guarded: [] as S3ObjectRef[],
     reads: [] as S3ObjectRef[],
     saves: [] as ThesisRecord[],
     staleCounts: [] as number[],
+    infos: [] as [string, LogFields | undefined][],
     warnings: [] as string[],
   };
 
   const logger: Logger = {
-    info: () => {},
+    info: (msg, fields) => void calls.infos.push([msg, fields]),
     warn: (msg) => void calls.warnings.push(msg),
     error: () => {},
   };
 
-  const service = new ThesisImportService(
-    {
-      async tryClaim(key) {
-        calls.claims.push(key);
-        return claimed;
-      },
-      async markFinished(key, status) {
-        calls.statuses.push([key, status]);
-        if (markError) throw markError;
-      },
+  // Always runs the work: claiming and marking are covered by the IdempotencyService spec.
+  const idempotency = {
+    async withIdempotency(ref: S3ObjectRef, work: (context: IdempotencyContext) => Promise<void>) {
+      calls.guarded.push(ref);
+      await work(context);
     },
+  } as unknown as IdempotencyService;
+
+  const service = new ThesisImportService(
+    idempotency,
     {
       async putIfNewer(record) {
         if (saveError) throw saveError;
@@ -89,27 +84,25 @@ function setup({
 }
 
 describe("ThesisImportService.importFileOnce", () => {
-  it("saves every record and marks the event COMPLETED", async () => {
+  it("imports inside the idempotency guard and saves every record", async () => {
     const { service, calls } = setup();
 
     await service.importFileOnce(object);
 
-    expect(calls.claims).toStrictEqual([idempotencyKey]);
+    expect(calls.guarded).toStrictEqual([object]);
     expect(calls.reads).toStrictEqual([object]);
     expect(calls.saves).toStrictEqual([thesis("a"), thesis("b")]);
     expect(calls.staleCounts).toStrictEqual([0]);
-    expect(calls.statuses).toStrictEqual([[idempotencyKey, "COMPLETED"]]);
   });
 
-  it("does nothing for a duplicate event", async () => {
-    const { service, calls } = setup({ claimed: false });
+  it("logs the result with the idempotency context", async () => {
+    const { service, calls } = setup();
 
     await service.importFileOnce(object);
 
-    expect(calls.reads).toStrictEqual([]);
-    expect(calls.saves).toStrictEqual([]);
-    expect(calls.staleCounts).toStrictEqual([]);
-    expect(calls.statuses).toStrictEqual([]);
+    expect(calls.infos).toStrictEqual([
+      ["processed", { ...context, size: 100, accepted: 2, rejectedStale: 0, invalid: 0 }],
+    ]);
   });
 
   it("counts records rejected as stale", async () => {
@@ -119,7 +112,6 @@ describe("ThesisImportService.importFileOnce", () => {
     await service.importFileOnce(object);
 
     expect(calls.staleCounts).toStrictEqual([2]);
-    expect(calls.statuses).toStrictEqual([[idempotencyKey, "COMPLETED"]]);
   });
 
   it("skips invalid records and saves the valid ones", async () => {
@@ -130,7 +122,6 @@ describe("ThesisImportService.importFileOnce", () => {
 
     expect(calls.saves).toStrictEqual([thesis("a"), thesis("b")]);
     expect(calls.warnings).toStrictEqual(["invalid records skipped"]);
-    expect(calls.statuses).toStrictEqual([[idempotencyKey, "COMPLETED"]]);
   });
 
   for (const [name, content] of [
@@ -145,29 +136,17 @@ describe("ThesisImportService.importFileOnce", () => {
       expect(calls.saves).toStrictEqual([]);
       expect(calls.staleCounts).toStrictEqual([]);
       expect(calls.warnings).toStrictEqual(["invalid input file, nothing processed"]);
-      expect(calls.statuses).toStrictEqual([[idempotencyKey, "COMPLETED"]]);
     });
   }
 
   for (const failure of ["readError", "saveError"] as const) {
-    it(`marks the event FAILED and rethrows on ${failure}`, async () => {
+    it(`propagates ${failure} to the idempotency guard`, async () => {
       const error = new Error("boom");
       const { service, calls } = setup({ [failure]: error });
 
       await expect(service.importFileOnce(object)).rejects.toBe(error);
 
       expect(calls.staleCounts).toStrictEqual([]);
-      expect(calls.statuses).toStrictEqual([[idempotencyKey, "FAILED"]]);
     });
   }
-
-  it("rethrows the original error when marking FAILED also fails", async () => {
-    const error = new Error("read failed");
-    const { service, calls } = setup({ readError: error, markError: new Error("mark failed") });
-
-    await expect(service.importFileOnce(object)).rejects.toBe(error);
-
-    expect(calls.statuses).toStrictEqual([[idempotencyKey, "FAILED"]]);
-    expect(calls.warnings).toStrictEqual(["could not mark event as FAILED"]);
-  });
 });

@@ -1,13 +1,12 @@
 import type { Logger, LogFields } from "@infrastructure/logger/json.logger";
-import { buildIdempotencyKey } from "@infrastructure/storage/s3/idempotency-key.util";
-import type { IdempotencyStore } from "@infrastructure/storage/dynamodb/idempotency.repository";
 import type { S3ObjectRef } from "@infrastructure/storage/s3/s3-object.interface";
 import type { ObjectStorage } from "@infrastructure/storage/s3/s3-storage.service";
-import type { StatisticsStore } from "./statistics.repository";
+import type { IdempotencyService } from "@services/idempotency/idempotency.service";
 import { InvalidInputError } from "./invalid-input.error";
 import type { ThesisRecord } from "./record.interface";
 import { RecordsParser, type ParsedRecords } from "./records.parser";
-import type { ThesisStore } from "./thesis.repository";
+import type { StatisticsRepository } from "./statistics.repository";
+import type { ThesisRepository } from "./thesis.repository";
 
 interface SaveResult {
   accepted: number;
@@ -18,29 +17,15 @@ export class ThesisImportService {
   private readonly recordsParser = new RecordsParser();
 
   constructor(
-    private readonly idempotency: IdempotencyStore,
-    private readonly theses: ThesisStore,
-    private readonly statistics: StatisticsStore,
+    private readonly idempotency: IdempotencyService,
+    private readonly theses: ThesisRepository,
+    private readonly statistics: StatisticsRepository,
     private readonly storage: ObjectStorage,
     private readonly logger: Logger,
   ) {}
 
-  async importFileOnce(object: S3ObjectRef): Promise<void> {
-    const idempotencyKey = buildIdempotencyKey(object);
-    const logContext = { bucket: object.bucket, key: object.key, idemKey: idempotencyKey };
-
-    if (!(await this.idempotency.tryClaim(idempotencyKey))) {
-      this.logger.info("duplicate, skipped", logContext);
-      return;
-    }
-
-    try {
-      await this.importFile(object, logContext);
-      await this.idempotency.markFinished(idempotencyKey, "COMPLETED");
-    } catch (error) {
-      await this.markFailed(idempotencyKey, error as Error, logContext);
-      throw error;
-    }
+  importFileOnce(object: S3ObjectRef): Promise<void> {
+    return this.idempotency.withIdempotency(object, (logContext) => this.importFile(object, logContext));
   }
 
   private async importFile(object: S3ObjectRef, logContext: LogFields): Promise<void> {
@@ -96,18 +81,5 @@ export class ThesisImportService {
     }
 
     return result;
-  }
-
-  private async markFailed(idempotencyKey: string, error: Error, logContext: LogFields): Promise<void> {
-    this.logger.error("processing failed", { ...logContext, error: error.name, reason: error.message });
-
-    try {
-      await this.idempotency.markFinished(idempotencyKey, "FAILED");
-    } catch (statusError) {
-      this.logger.warn("could not mark event as FAILED", {
-        ...logContext,
-        reason: (statusError as Error).message,
-      });
-    }
   }
 }
