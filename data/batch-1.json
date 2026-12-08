@@ -1,6 +1,0 @@
-[
-  { "id": "1", "title": "Serverless Event Pipelines", "author": "Ivan Petrenko",
-    "supervisor": "Dr. Kovamenko", "abstract": "A study of S3-triggered processing.", "updatedAt": 1794700000 },
-  { "id": "2", "title": "Idempotency in Practice", "author": "Olena Shevchenko",
-    "supervisor": "Dr. Bondar", "abstract": "Conditional writes in DynamoDB.", "updatedAt": 1794700100 }
-]
