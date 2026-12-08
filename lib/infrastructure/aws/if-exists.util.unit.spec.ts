@@ -1,23 +1,22 @@
-import { describe, expect, it } from "vitest";
 import { ifExists } from "./if-exists.util";
 
 class NotFoundError extends Error {}
 class AccessDeniedError extends Error {}
 
-describe("ifExists", () => {
-  it("returns the result of a successful call", async () => {
-    expect(await ifExists(async () => ({ ok: true }), NotFoundError)).toStrictEqual({ ok: true });
+describe(ifExists, () => {
+  it("should return the result of a successful call", async () => {
+    await expect(ifExists(async () => ({ ok: true }), NotFoundError)).resolves.toStrictEqual({ ok: true });
   });
 
-  it("returns undefined for a listed not-found error", async () => {
-    expect(
-      await ifExists(async () => {
+  it("should return undefined for a listed not-found error", async () => {
+    await expect(
+      ifExists(async () => {
         throw new NotFoundError();
       }, NotFoundError),
-    ).toBe(undefined);
+    ).resolves.toBeUndefined();
   });
 
-  it("rethrows any other error", async () => {
+  it("should rethrow any other error", async () => {
     await expect(
       ifExists(async () => {
         throw new AccessDeniedError("denied");

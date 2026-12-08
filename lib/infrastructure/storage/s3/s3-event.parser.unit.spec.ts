@@ -1,11 +1,10 @@
-import { describe, expect, it } from "vitest";
 import type { S3Event } from "aws-lambda";
 import { S3EventParser } from "./s3-event.parser";
 
 const parser = new S3EventParser();
 
-describe("S3EventParser.parse", () => {
-  it("maps each record to an object reference with a decoded key", () => {
+describe(S3EventParser.prototype.parse, () => {
+  it("should map each record to an object reference with a decoded key", () => {
     const event = {
       Records: [
         {
@@ -30,7 +29,7 @@ describe("S3EventParser.parse", () => {
     ]);
   });
 
-  it("uses null for missing optional fields", () => {
+  it("should use null for missing optional fields", () => {
     const event = { Records: [{ s3: { bucket: { name: "b" }, object: { key: "k" } } }] } as S3Event;
 
     expect(parser.parse(event)).toStrictEqual([
@@ -38,11 +37,11 @@ describe("S3EventParser.parse", () => {
     ]);
   });
 
-  it("rejects an event without a Records array", () => {
+  it("should reject an event without a Records array", () => {
     expect(() => parser.parse({ foo: "bar" } as unknown as S3Event)).toThrow(/Not an S3 event/);
   });
 
-  it("rejects a record without a bucket name or object key", () => {
+  it("should reject a record without a bucket name or object key", () => {
     const event = { Records: [{ s3: { bucket: { name: "b" }, object: {} } }] } as unknown as S3Event;
 
     expect(() => parser.parse(event)).toThrow(/Malformed S3 record at index 0/);

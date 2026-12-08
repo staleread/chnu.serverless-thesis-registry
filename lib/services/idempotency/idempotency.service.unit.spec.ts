@@ -1,13 +1,12 @@
-import { describe, expect, it } from "vitest";
 import { createIdempotencyFixture } from "@tests/factory/idempotency.factory";
 import { createS3ObjectRef } from "@tests/factory/s3-object.factory";
-import type { IdempotencyContext } from "./idempotency.service";
+import { type IdempotencyContext, IdempotencyService } from "./idempotency.service";
 
 const object = createS3ObjectRef();
 const idemKey = "test-bucket/incoming/batch.json#etag-1";
 
-describe("IdempotencyService.withIdempotency", () => {
-  it("claims the object, runs the work with the log context and marks it COMPLETED", async () => {
+describe(IdempotencyService.prototype.withIdempotency, () => {
+  it("should claim the object, run the work with the log context and mark it COMPLETED", async () => {
     const { service, calls } = createIdempotencyFixture();
     const contexts: IdempotencyContext[] = [];
 
@@ -18,7 +17,7 @@ describe("IdempotencyService.withIdempotency", () => {
     expect(calls.statuses).toStrictEqual([[idemKey, "COMPLETED"]]);
   });
 
-  it("skips the work for a duplicate event", async () => {
+  it("should skip the work for a duplicate event", async () => {
     const { service, calls, logger } = createIdempotencyFixture({ claimed: false });
     let ran = false;
 
@@ -29,7 +28,7 @@ describe("IdempotencyService.withIdempotency", () => {
     expect(logger.messages("info")).toStrictEqual(["duplicate, skipped"]);
   });
 
-  it("marks the event FAILED and rethrows when the work fails", async () => {
+  it("should mark the event FAILED and rethrow when the work fails", async () => {
     const error = new Error("boom");
     const { service, calls } = createIdempotencyFixture();
 
@@ -38,7 +37,7 @@ describe("IdempotencyService.withIdempotency", () => {
     expect(calls.statuses).toStrictEqual([[idemKey, "FAILED"]]);
   });
 
-  it("rethrows the original error when marking FAILED also fails", async () => {
+  it("should rethrow the original error when marking FAILED also fails", async () => {
     const error = new Error("work failed");
     const { service, calls, logger } = createIdempotencyFixture({ markError: new Error("mark failed") });
 

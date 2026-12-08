@@ -1,13 +1,13 @@
-import { describe, expect, it } from "vitest";
 import { createS3ObjectRef } from "@tests/factory/s3-object.factory";
 import { createThesisImportFixture } from "@tests/factory/thesis-import.factory";
 import { createThesisRecord } from "@tests/factory/thesis-record.factory";
+import { ThesisImportService } from "./thesis-import.service";
 
 const object = createS3ObjectRef();
 const thesis = (id: string) => createThesisRecord({ id });
 
-describe("ThesisImportService.importFileOnce", () => {
-  it("imports inside the idempotency guard and saves every record", async () => {
+describe(ThesisImportService.prototype.importFileOnce, () => {
+  it("should import inside the idempotency guard and save every record", async () => {
     const { service, calls } = createThesisImportFixture();
 
     await service.importFileOnce(object);
@@ -18,7 +18,7 @@ describe("ThesisImportService.importFileOnce", () => {
     expect(calls.increments).toStrictEqual([0]);
   });
 
-  it("logs the result with the idempotency context", async () => {
+  it("should log the result with the idempotency context", async () => {
     const { service, logger, context } = createThesisImportFixture();
 
     await service.importFileOnce(object);
@@ -28,7 +28,7 @@ describe("ThesisImportService.importFileOnce", () => {
     ]);
   });
 
-  it("counts records rejected as stale", async () => {
+  it("should count records rejected as stale", async () => {
     const content = JSON.stringify([thesis("a"), thesis("b"), thesis("c")]);
     const { service, calls } = createThesisImportFixture({ content, staleIds: ["a", "c"] });
 
@@ -37,7 +37,7 @@ describe("ThesisImportService.importFileOnce", () => {
     expect(calls.increments).toStrictEqual([2]);
   });
 
-  it("skips invalid records and saves the valid ones", async () => {
+  it("should skip invalid records and save the valid ones", async () => {
     const content = JSON.stringify([thesis("a"), { id: "broken" }, thesis("b")]);
     const { service, calls, logger } = createThesisImportFixture({ content });
 
@@ -47,30 +47,26 @@ describe("ThesisImportService.importFileOnce", () => {
     expect(logger.messages("warn")).toStrictEqual(["invalid records skipped"]);
   });
 
-  for (const [name, content] of [
-    ["is not valid JSON", "{oops"],
-    ["is not an array", "{}"],
-  ] as const) {
-    it(`completes without writes or a "processed" log when the file ${name}`, async () => {
-      const { service, calls, logger } = createThesisImportFixture({ content });
+  it.each([
+    { problem: "is not valid JSON", content: "{oops" },
+    { problem: "is not an array", content: "{}" },
+  ])('should complete without writes or a "processed" log when the file $problem', async ({ content }) => {
+    const { service, calls, logger } = createThesisImportFixture({ content });
 
-      await service.importFileOnce(object);
+    await service.importFileOnce(object);
 
-      expect(calls.saves).toStrictEqual([]);
-      expect(calls.increments).toStrictEqual([]);
-      expect(logger.messages("warn")).toStrictEqual(["invalid input file, nothing processed"]);
-      expect(logger.messages("info")).toStrictEqual([]);
-    });
-  }
+    expect(calls.saves).toStrictEqual([]);
+    expect(calls.increments).toStrictEqual([]);
+    expect(logger.messages("warn")).toStrictEqual(["invalid input file, nothing processed"]);
+    expect(logger.messages("info")).toStrictEqual([]);
+  });
 
-  for (const failure of ["readError", "saveError"] as const) {
-    it(`propagates ${failure} to the idempotency guard`, async () => {
-      const error = new Error("boom");
-      const { service, calls } = createThesisImportFixture({ [failure]: error });
+  it.each(["readError", "saveError"] as const)("should propagate %s to the idempotency guard", async (failure) => {
+    const error = new Error("boom");
+    const { service, calls } = createThesisImportFixture({ [failure]: error });
 
-      await expect(service.importFileOnce(object)).rejects.toBe(error);
+    await expect(service.importFileOnce(object)).rejects.toBe(error);
 
-      expect(calls.increments).toStrictEqual([]);
-    });
-  }
+    expect(calls.increments).toStrictEqual([]);
+  });
 });
