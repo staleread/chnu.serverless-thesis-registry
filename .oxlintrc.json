@@ -11,10 +11,31 @@
   "ignorePatterns": ["dist/**"],
   "overrides": [
     {
+      "files": ["lib/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/scripts/**", "**/experiments/**"],
+                "message": "lib must not depend on scripts/ or experiments/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["*.spec.ts"],
       "rules": {
         "vitest/consistent-each-for": "error",
-        "vitest/consistent-test-filename": ["error", { "pattern": "(^|/)[^./]+\\.unit\\.spec\\.ts$" }],
+        "vitest/consistent-test-filename": [
+          "error",
+          {
+            "pattern": "(^|/)[^./]+\\.unit\\.spec\\.ts$"
+          }
+        ],
         "vitest/consistent-test-it": "error",
         "vitest/consistent-vitest-vi": "error",
         "vitest/max-expects": "error",
@@ -51,7 +72,12 @@
         "vitest/prefer-hooks-in-order": "error",
         "vitest/prefer-hooks-on-top": "error",
         "vitest/prefer-import-in-mock": "error",
-        "vitest/prefer-lowercase-title": ["error", { "ignore": ["describe"] }],
+        "vitest/prefer-lowercase-title": [
+          "error",
+          {
+            "ignore": ["describe"]
+          }
+        ],
         "vitest/prefer-mock-promise-shorthand": "error",
         "vitest/prefer-mock-return-shorthand": "error",
         "vitest/prefer-spy-on": "error",
@@ -65,12 +91,19 @@
         "vitest/prefer-todo": "error",
         "vitest/require-hook": "error",
         "vitest/require-top-level-describe": "error",
-        "vitest/valid-expect": ["error", { "maxArgs": 2 }],
+        "vitest/valid-expect": [
+          "error",
+          {
+            "maxArgs": 2
+          }
+        ],
         "vitest/valid-title": [
           "error",
           {
             "ignoreTypeOfDescribeName": true,
-            "mustMatch": { "it": "^should " }
+            "mustMatch": {
+              "it": "^should "
+            }
           }
         ]
       }

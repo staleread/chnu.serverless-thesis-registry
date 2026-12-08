@@ -16,7 +16,6 @@
       "@modules/*": ["./lib/modules/*"],
       "@services/*": ["./lib/services/*"],
       "@config/*": ["./lib/config/*"],
-      "@experiments/*": ["./experiments/*"],
       "@tests/*": ["./tests/*"]
     }
   },

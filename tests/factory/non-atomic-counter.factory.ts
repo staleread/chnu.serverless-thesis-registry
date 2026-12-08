@@ -1,5 +1,5 @@
 import { GetCommand, type DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
-import { NonAtomicStaleRejectionCounter } from "@experiments/non-atomic-counter/non-atomic-stale-rejection.counter";
+import { NonAtomicStaleRejectionCounter } from "../../experiments/non-atomic-counter/non-atomic-stale-rejection.counter";
 import { createRecordingLogger, type RecordingLogger } from "./logger.factory";
 
 export interface NonAtomicCounterScenario {
