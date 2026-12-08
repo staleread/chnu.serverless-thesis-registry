@@ -13,7 +13,8 @@
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
-    "format:check": "oxfmt --check"
+    "format:check": "oxfmt --check",
+    "prepare": "git config core.hooksPath .githooks"
   },
   "keywords": [],
   "author": "",
@@ -41,6 +42,7 @@
     "@types/aws-lambda": "^8.10.164",
     "@types/node": "^22.20.7",
     "esbuild": "^0.28.2",
+    "lint-staged": "^17.7.0",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
     "tsx": "^4.23.15",
