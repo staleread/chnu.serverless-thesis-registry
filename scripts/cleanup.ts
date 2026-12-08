@@ -1,12 +1,11 @@
-// Deletes all Lab 4 resources. Run manually, with credentials that are allowed to delete
-// (the deployment user is not). Shows the plan first and asks to type the bucket name.
+// Removes the billable Lab 4 resources: the function, the objects under the input prefix, the
+// failure queue's messages, the table and the log group. IAM, alarms, the bucket and the queue
+// are kept. Run manually, with credentials that are allowed to delete (the deployment user is
+// not). Shows what will be deleted first and asks to type the function name.
 //
 // Usage: AWS_PROFILE=serverless-labs pnpm cleanup
-//   POLICY_ARNS="arn:... arn:..."  delete exactly these customer-managed policies instead
-//                                  of the ones discovered on the role / saved by an earlier run
 import { confirmByTyping } from "@infrastructure/cli/confirm.util";
 import { TextLogger } from "@infrastructure/logger/text.logger";
-import { loadCleanupConfig } from "@config/cleanup.config";
 import { labConfig } from "@config/lab.config";
 import { LabCleanup } from "@services/lab-cleanup/lab-cleanup.service";
 import { LabResources } from "@services/lab-cleanup/lab-resources";
@@ -15,15 +14,15 @@ const logger = new TextLogger();
 
 try {
   const cleanup = new LabCleanup(new LabResources(labConfig), logger);
-  const plan = await cleanup.plan(loadCleanupConfig(process.env).policyArns);
 
-  console.log(cleanup.describe(plan));
+  await cleanup.checkCaller();
+  console.log(cleanup.describe());
 
-  if (!(await confirmByTyping("\nType the exact bucket name to confirm: ", labConfig.bucket))) {
+  if (!(await confirmByTyping("\nType the exact function name to confirm: ", labConfig.function))) {
     throw new Error("confirmation does not match; nothing was deleted");
   }
 
-  await cleanup.run(plan);
+  await cleanup.run();
   logger.info("cleanup complete. Tomorrow: check Cost Explorer and Billing -> Free tier.");
 } catch (error) {
   logger.error((error as Error).message);

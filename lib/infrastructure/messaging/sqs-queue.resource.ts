@@ -1,4 +1,10 @@
-import { DeleteQueueCommand, GetQueueUrlCommand, QueueDoesNotExist, type SQSClient } from "@aws-sdk/client-sqs";
+import {
+  GetQueueUrlCommand,
+  PurgeQueueCommand,
+  PurgeQueueInProgress,
+  QueueDoesNotExist,
+  type SQSClient,
+} from "@aws-sdk/client-sqs";
 import { ifExists } from "@infrastructure/aws/if-exists.util";
 
 export class SqsQueue {
@@ -8,8 +14,11 @@ export class SqsQueue {
     private readonly ownerAccount: string,
   ) {}
 
-  /** Deleting the queue also discards its messages. Returns false when it was already gone. */
-  async delete(): Promise<boolean> {
+  /**
+   * Deletes all messages and keeps the queue. Returns false when the queue does not exist.
+   * SQS allows one purge per 60 s; a purge already in progress counts as done.
+   */
+  async purge(): Promise<boolean> {
     const found = await ifExists(
       () =>
         this.client.send(new GetQueueUrlCommand({ QueueName: this.name, QueueOwnerAWSAccountId: this.ownerAccount })),
@@ -19,8 +28,11 @@ export class SqsQueue {
     if (!found?.QueueUrl) return false;
 
     const { QueueUrl } = found;
-    const result = await ifExists(() => this.client.send(new DeleteQueueCommand({ QueueUrl })), QueueDoesNotExist);
+    const result = await ifExists(
+      () => this.client.send(new PurgeQueueCommand({ QueueUrl })).then(() => true),
+      PurgeQueueInProgress,
+    );
 
-    return result !== undefined;
+    return result ?? true;
   }
 }

@@ -1,6 +1,5 @@
 import {
   AbortMultipartUploadCommand,
-  DeleteBucketCommand,
   DeleteObjectsCommand,
   HeadBucketCommand,
   ListMultipartUploadsCommand,
@@ -34,24 +33,25 @@ export class S3Bucket {
     return result !== undefined;
   }
 
-  /** Deletes every object version and delete marker, and aborts incomplete multipart uploads. */
-  async empty(): Promise<EmptiedBucket> {
+  /**
+   * Deletes every object version and delete marker under the prefix, and aborts its incomplete
+   * multipart uploads. Versions are listed even if versioning is off, so nothing is left billed.
+   */
+  async emptyPrefix(prefix: string): Promise<EmptiedBucket> {
     return {
-      deletedVersions: await this.deleteAllVersions(),
-      abortedUploads: await this.abortMultipartUploads(),
+      deletedVersions: await this.deleteAllVersions(prefix),
+      abortedUploads: await this.abortMultipartUploads(prefix),
     };
   }
 
-  async delete(): Promise<void> {
-    await this.client.send(new DeleteBucketCommand(this.target()));
-  }
-
-  private async deleteAllVersions(): Promise<number> {
+  private async deleteAllVersions(prefix: string): Promise<number> {
     let total = 0;
 
     for (;;) {
       // One page at a time, always from the beginning: deleted entries drop out of the listing.
-      const page = await this.client.send(new ListObjectVersionsCommand({ ...this.target(), MaxKeys: PAGE_SIZE }));
+      const page = await this.client.send(
+        new ListObjectVersionsCommand({ ...this.target(), Prefix: prefix, MaxKeys: PAGE_SIZE }),
+      );
       const objects: ObjectIdentifier[] = [...(page.Versions ?? []), ...(page.DeleteMarkers ?? [])]
         .flatMap(({ Key, VersionId }) => (Key ? [{ Key, VersionId }] : []))
         .slice(0, PAGE_SIZE);
@@ -71,14 +71,19 @@ export class S3Bucket {
     }
   }
 
-  private async abortMultipartUploads(): Promise<number> {
+  private async abortMultipartUploads(prefix: string): Promise<number> {
     let aborted = 0;
     let keyMarker: string | undefined;
     let uploadIdMarker: string | undefined;
 
     for (;;) {
       const page = await this.client.send(
-        new ListMultipartUploadsCommand({ ...this.target(), KeyMarker: keyMarker, UploadIdMarker: uploadIdMarker }),
+        new ListMultipartUploadsCommand({
+          ...this.target(),
+          Prefix: prefix,
+          KeyMarker: keyMarker,
+          UploadIdMarker: uploadIdMarker,
+        }),
       );
 
       for (const { Key, UploadId } of page.Uploads ?? []) {
