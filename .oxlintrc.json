@@ -11,15 +11,95 @@
   "ignorePatterns": ["dist/**"],
   "overrides": [
     {
-      "files": ["lib/**/*.ts"],
+      "files": ["lib/**/*.ts", "handlers/**/*.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",
           {
             "patterns": [
               {
-                "group": ["**/scripts/**", "**/experiments/**"],
-                "message": "lib must not depend on scripts/ or experiments/."
+                "group": ["@cli/**", "@experiments/**", "**/cli/**", "**/scripts/**", "**/experiments/**"],
+                "message": "Lambda and service code must not depend on cli/, scripts/ or experiments/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["cli/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@cli/**", "@experiments/**", "**/scripts/**", "**/experiments/**"],
+                "message": "cli/ is a generic harness: relative imports inside it, nothing from scripts/ or experiments/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["experiments/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@cli/**", "@experiments/**", "**/cli/**", "**/scripts/**"],
+                "message": "experiments/ is a library: relative imports inside it, nothing from cli/ or scripts/."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["scripts/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@experiments/**", "**/cli/**", "**/experiments/**"],
+                "message": "scripts/ uses @cli/*; only scripts/experiments/ may use @experiments/*."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["scripts/experiments/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/cli/**", "**/experiments/**"],
+                "message": "Use the @cli/* and @experiments/* aliases."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["tests/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@cli/**", "@experiments/**"],
+                "message": "The @cli and @experiments aliases are for scripts/ only."
               }
             ]
           }

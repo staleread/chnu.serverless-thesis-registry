@@ -7,7 +7,9 @@ import {
   NoSuchBucket,
   NoSuchUpload,
   NotFound,
+  PutObjectCommand,
   type ObjectIdentifier,
+  type PutObjectCommandOutput,
   type S3Client,
 } from "@aws-sdk/client-s3";
 import { ifExists } from "@infrastructure/aws/if-exists.util";
@@ -31,6 +33,10 @@ export class S3Bucket {
     const result = await ifExists(() => this.client.send(new HeadBucketCommand(this.target())), NotFound, NoSuchBucket);
 
     return result !== undefined;
+  }
+
+  putObject(key: string, body: Uint8Array, contentType: string): Promise<PutObjectCommandOutput> {
+    return this.client.send(new PutObjectCommand({ ...this.target(), Key: key, Body: body, ContentType: contentType }));
   }
 
   async emptyPrefix(prefix: string): Promise<EmptiedBucket> {

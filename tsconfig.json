@@ -16,8 +16,10 @@
       "@modules/*": ["./lib/modules/*"],
       "@services/*": ["./lib/services/*"],
       "@config/*": ["./lib/config/*"],
+      "@cli/*": ["./cli/*"],
+      "@experiments/*": ["./experiments/*"],
       "@tests/*": ["./tests/*"]
     }
   },
-  "include": ["lib", "handlers", "scripts", "experiments", "tests"]
+  "include": ["lib", "handlers", "cli", "scripts", "experiments", "tests"]
 }

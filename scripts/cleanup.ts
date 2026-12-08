@@ -1,6 +1,6 @@
 // Needs credentials that are allowed to delete; the deployment user is not.
 // Usage: AWS_PROFILE=serverless-labs pnpm cleanup
-import { confirmByTyping } from "@infrastructure/cli/confirm.util";
+import { confirmByTyping } from "@cli/input/confirm.util";
 import { TextLogger } from "@infrastructure/logger/text.logger";
 import { labConfig } from "@config/lab.config";
 import { LabCleanup } from "@services/lab-cleanup/lab-cleanup.service";

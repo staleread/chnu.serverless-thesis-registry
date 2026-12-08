@@ -1,9 +1,12 @@
 import {
   DeleteTableCommand,
   DescribeTableCommand,
+  GetItemCommand,
   ResourceNotFoundException,
   waitUntilTableNotExists,
+  type AttributeValue,
   type DynamoDBClient,
+  type GetItemCommandOutput,
 } from "@aws-sdk/client-dynamodb";
 import { ifExists } from "@infrastructure/aws/if-exists.util";
 
@@ -14,6 +17,10 @@ export class DynamoDbTable {
     private readonly client: DynamoDBClient,
     readonly name: string,
   ) {}
+
+  getItem(key: Record<string, AttributeValue>): Promise<GetItemCommandOutput> {
+    return this.client.send(new GetItemCommand({ TableName: this.name, Key: key, ConsistentRead: true }));
+  }
 
   async delete(): Promise<boolean> {
     const described = await ifExists(
