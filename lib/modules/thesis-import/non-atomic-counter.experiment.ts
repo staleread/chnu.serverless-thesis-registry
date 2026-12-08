@@ -3,8 +3,8 @@
 // with new StatisticsRepository(documentClient, tableName) (and fix the import).
 import { setTimeout } from "node:timers/promises";
 import { GetCommand, UpdateCommand, type DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
-import { epochSeconds, type Clock } from "@common/storage/dynamodb/epoch-seconds.util";
-import type { Logger } from "@common/logger/json.logger";
+import { epochSeconds, type Clock } from "@infrastructure/storage/dynamodb/epoch-seconds.util";
+import type { Logger } from "@infrastructure/logger/json.logger";
 import { StatisticsRepository, type StatisticsStore } from "./statistics.repository";
 
 export class NonAtomicStatisticsRepository implements StatisticsStore {

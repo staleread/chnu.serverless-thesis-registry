@@ -11,7 +11,7 @@ import {
   type ObjectIdentifier,
   type S3Client,
 } from "@aws-sdk/client-s3";
-import { ifExists } from "@common/aws/if-exists.util";
+import { ifExists } from "@infrastructure/aws/if-exists.util";
 
 const PAGE_SIZE = 1000;
 
@@ -29,11 +29,7 @@ export class S3Bucket {
   ) {}
 
   async exists(): Promise<boolean> {
-    const result = await ifExists(
-      () => this.client.send(new HeadBucketCommand(this.target())),
-      NotFound,
-      NoSuchBucket,
-    );
+    const result = await ifExists(() => this.client.send(new HeadBucketCommand(this.target())), NotFound, NoSuchBucket);
 
     return result !== undefined;
   }

@@ -1,5 +1,5 @@
 import { PutCommand, type DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
-import { tryConditionalWrite } from "@common/storage/dynamodb/try-conditional-write.util";
+import { tryConditionalWrite } from "@infrastructure/storage/dynamodb/try-conditional-write.util";
 import type { ThesisRecord } from "./record.interface";
 
 export interface ThesisStore {

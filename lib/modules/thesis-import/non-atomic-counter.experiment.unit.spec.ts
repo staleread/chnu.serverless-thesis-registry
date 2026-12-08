@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { setTimeout as sleep } from "node:timers/promises";
 import { GetCommand, UpdateCommand, type DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
-import type { Logger } from "@common/logger/json.logger";
+import type { Logger } from "@infrastructure/logger/json.logger";
 import { NonAtomicStatisticsRepository, selectStatisticsStore } from "./non-atomic-counter.experiment";
 import { StatisticsRepository } from "./statistics.repository";
 

@@ -7,7 +7,7 @@ import {
   paginateListPolicyVersions,
   type IAMClient,
 } from "@aws-sdk/client-iam";
-import { ifExists } from "@common/aws/if-exists.util";
+import { ifExists } from "@infrastructure/aws/if-exists.util";
 
 /**
  * missing: the policy does not exist;

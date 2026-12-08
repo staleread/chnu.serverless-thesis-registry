@@ -1,13 +1,13 @@
-import type { Logger, LogFields } from "@common/logger/json.logger";
-import { buildIdempotencyKey } from "@common/storage/s3/idempotency-key.util";
-import type { IdempotencyStore } from "@common/storage/dynamodb/idempotency.repository";
-import type { S3ObjectRef } from "@common/storage/s3/s3-object.interface";
-import type { ObjectStorage } from "@common/storage/s3/s3-storage.service";
-import type { StatisticsStore } from "@lib/thesis-import/statistics.repository";
-import { InvalidInputError } from "@lib/thesis-import/invalid-input.error";
-import type { ThesisRecord } from "@lib/thesis-import/record.interface";
-import { RecordsParser, type ParsedRecords } from "@lib/thesis-import/records.parser";
-import type { ThesisStore } from "@lib/thesis-import/thesis.repository";
+import type { Logger, LogFields } from "@infrastructure/logger/json.logger";
+import { buildIdempotencyKey } from "@infrastructure/storage/s3/idempotency-key.util";
+import type { IdempotencyStore } from "@infrastructure/storage/dynamodb/idempotency.repository";
+import type { S3ObjectRef } from "@infrastructure/storage/s3/s3-object.interface";
+import type { ObjectStorage } from "@infrastructure/storage/s3/s3-storage.service";
+import type { StatisticsStore } from "./statistics.repository";
+import { InvalidInputError } from "./invalid-input.error";
+import type { ThesisRecord } from "./record.interface";
+import { RecordsParser, type ParsedRecords } from "./records.parser";
+import type { ThesisStore } from "./thesis.repository";
 
 interface SaveResult {
   accepted: number;

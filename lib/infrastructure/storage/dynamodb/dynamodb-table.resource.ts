@@ -5,7 +5,7 @@ import {
   waitUntilTableNotExists,
   type DynamoDBClient,
 } from "@aws-sdk/client-dynamodb";
-import { ifExists } from "@common/aws/if-exists.util";
+import { ifExists } from "@infrastructure/aws/if-exists.util";
 
 const DELETE_WAIT_SECONDS = 600;
 
@@ -28,10 +28,7 @@ export class DynamoDbTable {
       await this.client.send(new DeleteTableCommand({ TableName: this.name }));
     }
 
-    await waitUntilTableNotExists(
-      { client: this.client, maxWaitTime: DELETE_WAIT_SECONDS },
-      { TableName: this.name },
-    );
+    await waitUntilTableNotExists({ client: this.client, maxWaitTime: DELETE_WAIT_SECONDS }, { TableName: this.name });
 
     return true;
   }

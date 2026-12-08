@@ -12,8 +12,9 @@
     "skipLibCheck": true,
     "noEmit": true,
     "paths": {
-      "@lib/*": ["./lib/*"],
-      "@common/*": ["./lib/common/*"],
+      "@infrastructure/*": ["./lib/infrastructure/*"],
+      "@modules/*": ["./lib/modules/*"],
+      "@services/*": ["./lib/services/*"],
       "@config/*": ["./lib/config/*"]
     }
   },

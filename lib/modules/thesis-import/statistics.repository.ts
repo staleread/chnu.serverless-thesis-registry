@@ -1,5 +1,5 @@
 import { UpdateCommand, type DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
-import { epochSeconds, type Clock } from "@common/storage/dynamodb/epoch-seconds.util";
+import { epochSeconds, type Clock } from "@infrastructure/storage/dynamodb/epoch-seconds.util";
 
 export interface StatisticsStore {
   addStaleRejections(count: number): Promise<void>;

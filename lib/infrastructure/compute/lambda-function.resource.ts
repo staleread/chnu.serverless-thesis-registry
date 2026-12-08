@@ -4,7 +4,7 @@ import {
   ResourceNotFoundException,
   type LambdaClient,
 } from "@aws-sdk/client-lambda";
-import { ifExists } from "@common/aws/if-exists.util";
+import { ifExists } from "@infrastructure/aws/if-exists.util";
 
 export class LambdaFunction {
   constructor(

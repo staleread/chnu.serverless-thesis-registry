@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { Logger } from "@common/logger/json.logger";
-import type { FinalEventStatus } from "@common/storage/dynamodb/idempotency.repository";
-import type { S3ObjectRef } from "@common/storage/s3/s3-object.interface";
-import type { ThesisRecord } from "@lib/thesis-import/record.interface";
-import { ThesisImportService } from "./thesis-import";
+import type { Logger } from "@infrastructure/logger/json.logger";
+import type { FinalEventStatus } from "@infrastructure/storage/dynamodb/idempotency.repository";
+import type { S3ObjectRef } from "@infrastructure/storage/s3/s3-object.interface";
+import type { ThesisRecord } from "./record.interface";
+import { ThesisImportService } from "./thesis-import.service";
 
 const object: S3ObjectRef = {
   bucket: "test-bucket",

@@ -4,12 +4,12 @@
 // Usage: AWS_PROFILE=serverless-labs pnpm cleanup
 //   POLICY_ARNS="arn:... arn:..."  delete exactly these customer-managed policies instead
 //                                  of the ones discovered on the role / saved by an earlier run
-import { confirmByTyping } from "@common/cli/confirm.util";
-import { TextLogger } from "@common/logger/text.logger";
+import { confirmByTyping } from "@infrastructure/cli/confirm.util";
+import { TextLogger } from "@infrastructure/logger/text.logger";
 import { loadCleanupConfig } from "@config/cleanup.config";
 import { labConfig } from "@config/lab.config";
-import { LabCleanup } from "@lib/lab-cleanup";
-import { LabResources } from "@lib/lab-resources";
+import { LabCleanup } from "@services/lab-cleanup/lab-cleanup.service";
+import { LabResources } from "@services/lab-cleanup/lab-resources";
 
 const logger = new TextLogger();
 

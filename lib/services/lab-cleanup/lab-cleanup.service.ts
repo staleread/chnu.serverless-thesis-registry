@@ -1,8 +1,8 @@
-import type { Logger } from "@common/logger/json.logger";
-import type { PolicyUsage } from "@common/iam/iam-managed-policy.resource";
-import { PolicyArnsState } from "@lib/lab-cleanup/policy-arns.state";
-import { PolicyCandidates } from "@lib/lab-cleanup/policy-candidates";
-import type { LabResources } from "@lib/lab-resources";
+import type { Logger } from "@infrastructure/logger/json.logger";
+import type { PolicyUsage } from "@infrastructure/iam/iam-managed-policy.resource";
+import { PolicyArnsState } from "./policy-arns.state";
+import { PolicyCandidates } from "./policy-candidates";
+import type { LabResources } from "./lab-resources";
 
 export interface CleanupPlan {
   roleExists: boolean;

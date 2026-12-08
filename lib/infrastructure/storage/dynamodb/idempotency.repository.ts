@@ -34,8 +34,7 @@ export class IdempotencyRepository implements IdempotencyStore {
             leaseUntil: now + LEASE_SECONDS,
             ttl: now + TTL_SECONDS,
           },
-          ConditionExpression:
-            "attribute_not_exists(PK) OR #s = :failed OR (#s = :inprogress AND leaseUntil < :now)",
+          ConditionExpression: "attribute_not_exists(PK) OR #s = :failed OR (#s = :inprogress AND leaseUntil < :now)",
           ExpressionAttributeNames: { "#s": "status" },
           ExpressionAttributeValues: { ":failed": "FAILED", ":inprogress": "IN_PROGRESS", ":now": now },
         }),

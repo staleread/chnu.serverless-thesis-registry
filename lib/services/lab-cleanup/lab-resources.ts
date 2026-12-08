@@ -6,15 +6,15 @@ import { LambdaClient } from "@aws-sdk/client-lambda";
 import { S3Client } from "@aws-sdk/client-s3";
 import { SQSClient } from "@aws-sdk/client-sqs";
 import { STSClient } from "@aws-sdk/client-sts";
-import { LambdaFunction } from "@common/compute/lambda-function.resource";
-import { AwsAccount } from "@common/iam/aws-account.resource";
-import { IamManagedPolicy } from "@common/iam/iam-managed-policy.resource";
-import { IamRole } from "@common/iam/iam-role.resource";
-import { SqsQueue } from "@common/messaging/sqs-queue.resource";
-import { CloudWatchAlarm } from "@common/observability/cloudwatch-alarm.resource";
-import { LogGroup } from "@common/observability/log-group.resource";
-import { DynamoDbTable } from "@common/storage/dynamodb/dynamodb-table.resource";
-import { S3Bucket } from "@common/storage/s3/s3-bucket.resource";
+import { LambdaFunction } from "@infrastructure/compute/lambda-function.resource";
+import { AwsAccount } from "@infrastructure/iam/aws-account.resource";
+import { IamManagedPolicy } from "@infrastructure/iam/iam-managed-policy.resource";
+import { IamRole } from "@infrastructure/iam/iam-role.resource";
+import { SqsQueue } from "@infrastructure/messaging/sqs-queue.resource";
+import { CloudWatchAlarm } from "@infrastructure/observability/cloudwatch-alarm.resource";
+import { LogGroup } from "@infrastructure/observability/log-group.resource";
+import { DynamoDbTable } from "@infrastructure/storage/dynamodb/dynamodb-table.resource";
+import { S3Bucket } from "@infrastructure/storage/s3/s3-bucket.resource";
 import type { LabConfig } from "@config/lab.config";
 
 /** Handles to the deployed Lab 4 resources. Credentials come from the default chain (AWS_PROFILE). */
