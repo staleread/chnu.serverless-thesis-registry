@@ -1,3 +1,4 @@
+import { styleText } from "node:util";
 import { TextLogger } from "@infrastructure/logger/text.logger";
 
 const logger = new TextLogger();
@@ -12,7 +13,7 @@ export function logError(message: string): void {
 
 export function section(title: string): void {
   process.stdout.write("\n");
-  logger.info(`===== ${title} =====`);
+  logger.info(styleText(["bold", "cyan"], `===== ${title} =====`, { stream: process.stdout }));
 }
 
 export function print(text: string): void {

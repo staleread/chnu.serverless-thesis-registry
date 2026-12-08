@@ -1,5 +1,6 @@
 import { closeSync, existsSync, mkdirSync, openSync, writeFileSync, writeSync } from "node:fs";
 import { join } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 import { LineRedactor } from "./redaction.util";
 
 type Write = typeof process.stdout.write;
@@ -27,7 +28,7 @@ export class RunTranscript {
     this.fd = openSync(path, "a");
   }
 
-  /** Every later write to stdout and stderr, child process output included, is redacted and copied here. */
+  /** Every later write to stdout and stderr, child process output included, is redacted and copied here without colors. */
   static start(outDir: string, name: string): RunTranscript {
     const id = createRunId(new Date(), Math.floor(Math.random() * MAX_RANDOM_SUFFIX));
     const dir = join(outDir, `${name}-${id}`);
@@ -57,7 +58,7 @@ export class RunTranscript {
     const forward = (text: string): void => {
       if (!text) return;
       original(text);
-      writeSync(this.fd, text);
+      writeSync(this.fd, stripVTControlCharacters(text));
     };
 
     stream.write = ((chunk: string | Uint8Array, ...rest: unknown[]): boolean => {
