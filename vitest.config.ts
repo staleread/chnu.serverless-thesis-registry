@@ -6,6 +6,11 @@ export default defineConfig({
   },
   test: {
     globals: true,
-    include: ["lib/**/*.unit.spec.ts", "handlers/**/*.unit.spec.ts", "scripts/**/*.unit.spec.ts"],
+    include: [
+      "lib/**/*.unit.spec.ts",
+      "handlers/**/*.unit.spec.ts",
+      "scripts/**/*.unit.spec.ts",
+      "experiments/**/*.unit.spec.ts",
+    ],
   },
 });

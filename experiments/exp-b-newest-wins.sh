@@ -2,8 +2,8 @@
 # Experiment b: upload newer.json, then older.json; the newer data must survive.
 # Input files come from scripts/generate-test-files.ts, run inside the run directory.
 #
-# Usage: scripts/exp-b-newest-wins.sh
-source "$(dirname -- "${BASH_SOURCE[0]}")/lib.sh"
+# Usage: experiments/exp-b-newest-wins.sh
+source "$(dirname -- "${BASH_SOURCE[0]}")/../scripts/lib.sh"
 
 (($# == 0)) || die "usage: $0 (no arguments)"
 tsx=$REPO_DIR/node_modules/.bin/tsx

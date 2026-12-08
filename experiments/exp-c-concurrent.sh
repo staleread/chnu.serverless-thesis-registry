@@ -2,10 +2,12 @@
 # Experiment c: five parallel uploads whose records are all stale; compare the rejection
 # counter with the expected value in atomic or non-atomic mode.
 #
-# Usage: scripts/exp-c-concurrent.sh atomic|non-atomic
+# Usage: experiments/exp-c-concurrent.sh atomic|non-atomic
 # Environment: RECORDS_PER_FILE (default 5), LOG_WAIT_SECONDS (default 480),
 #              METRICS_DELAY_SECONDS (default 180)
-source "$(dirname -- "${BASH_SOURCE[0]}")/lib.sh"
+EXPERIMENTS_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+source "$EXPERIMENTS_DIR/../scripts/lib.sh"
+source "$EXPERIMENTS_DIR/bundle.sh"
 
 mode=${1:-}
 [[ $# == 1 && $mode =~ ^(atomic|non-atomic)$ ]] || die "usage: $0 atomic|non-atomic"
@@ -15,55 +17,55 @@ records=${RECORDS_PER_FILE:-5}
 metrics_delay=${METRICS_DELAY_SECONDS:-180}
 
 NEED_RESTORE=0
-ORIGINAL_ENV=""
-ENV_BACKUP=""
+ORIGINAL_SHA=""
+ORIGINAL_ZIP=""
 
-restore_env() { # runs in a subshell so that a failure cannot abort the exit handler
+restore_code() { # runs in a subshell so that a failure cannot abort the exit handler
   (
-    section "restore the original Lambda environment"
-    # An interrupted run may leave an update in progress; read_env refuses to act during one.
+    section "restore the original function code"
+    # An interrupted run may leave an update in progress; read_code refuses to act during one.
     awsq lambda wait function-updated --function-name "$FUNCTION" ||
       log "waiting for the previous update failed (error above); trying to restore anyway"
-    read_env
-    if [[ $ENV_JSON == "$ORIGINAL_ENV" ]]; then
-      log "environment already equals the original"
-      describe_env "$ENV_JSON"
+    read_code
+    if [[ $CODE_SHA == "$ORIGINAL_SHA" ]]; then
+      log "code already equals the original"
+      describe_code "$CODE_SHA"
     else
-      write_env "$ORIGINAL_ENV"
+      deploy_zip "$ORIGINAL_ZIP"
     fi
   )
 }
 
 experiment_cleanup() {
   ((NEED_RESTORE)) || return 0
-  if restore_env; then
+  if restore_code; then
     NEED_RESTORE=0
-    rm -f -- "$ENV_BACKUP"
     return 0
   fi
-  log "!!! RESTORE FAILED. The function may still be in $mode mode."
-  log "!!! Check: scripts/counter-mode.sh status ; fix: scripts/counter-mode.sh $(env_mode "$ORIGINAL_ENV")"
-  log "!!! Original environment saved in $ENV_BACKUP (may contain sensitive values)"
+  log "!!! RESTORE FAILED. The function may still run the $mode bundle."
+  log "!!! Check: experiments/counter-mode.sh status"
+  log "!!! Original code saved in $ORIGINAL_ZIP (CodeSha256=$ORIGINAL_SHA); redeploy it with:"
+  log "!!!   aws lambda update-function-code --function-name $FUNCTION --zip-file fileb://$ORIGINAL_ZIP"
   return 1
 }
 
 start_run "exp-c-$mode"
 
-section "set counter mode: $mode"
-read_env
-ORIGINAL_ENV=$ENV_JSON
-log "original configuration:"
-describe_env "$ORIGINAL_ENV"
-target=$(env_with_mode "$ORIGINAL_ENV" "$mode")
-if [[ $target != "$ORIGINAL_ENV" ]]; then
-  ENV_BACKUP=$RUN_DIR/original-env.json
-  (umask 077 && printf '%s\n' "$ORIGINAL_ENV" >"$ENV_BACKUP")
+section "deploy the $mode bundle"
+build_bundles
+read_code
+ORIGINAL_SHA=$CODE_SHA
+log "original code:"
+describe_code "$ORIGINAL_SHA"
+if [[ $(code_mode "$ORIGINAL_SHA") != "$mode" ]]; then
+  ORIGINAL_ZIP=$RUN_DIR/original-code.zip
+  save_deployed_code "$ORIGINAL_ZIP"
   NEED_RESTORE=1
-  write_env "$target"
+  deploy_zip "$RUN_DIR/$mode.zip"
 fi
-read_env
-[[ $(env_mode "$ENV_JSON") == "$mode" ]] || die "flag state does not match mode $mode"
-[[ $(jq -r '.TABLE_NAME' <<<"$ENV_JSON") == "$TABLE" ]] || die "TABLE_NAME is not $TABLE"
+read_code
+[[ $(code_mode "$CODE_SHA") == "$mode" ]] || die "deployed code does not match mode $mode"
+[[ $FUNCTION_TABLE == "$TABLE" ]] || die "TABLE_NAME is not $TABLE"
 log "verified: function is in $mode mode"
 
 section "seed: $records records with newer updatedAt"
@@ -176,18 +178,18 @@ if [[ $mode == atomic ]] && ((warnings > 0)); then
 fi
 if [[ $mode == non-atomic ]] && ((warnings == 0)); then
   problems=1
-  log "WARNING: no 'non-atomic rejection counter is active' log line - the flag may not be effective (is the new code deployed?)."
+  log "WARNING: no 'non-atomic rejection counter is active' log line - the experiment bundle may not be running."
 fi
 
-section "verify the flag did not change during the run"
-read_env
-describe_env "$ENV_JSON"
-if [[ $(env_mode "$ENV_JSON") != "$mode" ]]; then
+section "verify the code did not change during the run"
+read_code
+describe_code "$CODE_SHA"
+if [[ $(code_mode "$CODE_SHA") != "$mode" ]]; then
   problems=1
   log "WARNING: mode changed during the run - results are invalid."
 fi
 if ((NEED_RESTORE)); then
-  experiment_cleanup || die "could not restore the environment"
+  experiment_cleanup || die "could not restore the original code"
 fi
 
 log "waiting ${metrics_delay}s for CloudWatch metrics to arrive"

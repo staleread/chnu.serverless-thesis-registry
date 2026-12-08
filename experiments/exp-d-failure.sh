@@ -2,9 +2,9 @@
 # Experiment d: forced failure. Invoke asynchronously with an event for an object that does
 # not exist, follow all attempts, then read (never delete) the failure queue message.
 #
-# Usage: scripts/exp-d-failure.sh
+# Usage: experiments/exp-d-failure.sh
 # Environment: LOG_WAIT_SECONDS (default 480), QUEUE_POLLS (default 8)
-source "$(dirname -- "${BASH_SOURCE[0]}")/lib.sh"
+source "$(dirname -- "${BASH_SOURCE[0]}")/../scripts/lib.sh"
 
 (($# == 0)) || die "usage: $0 (no arguments)"
 start_run exp-d

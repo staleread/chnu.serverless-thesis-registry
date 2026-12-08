@@ -1,10 +1,11 @@
 import { GetCommand, type DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
-import { NonAtomicStaleRejectionCounter } from "@modules/thesis-import/non-atomic-counter.experiment";
+import { NonAtomicStaleRejectionCounter } from "@experiments/non-atomic-counter/non-atomic-stale-rejection.counter";
 import { createRecordingLogger, type RecordingLogger } from "./logger.factory";
 
 export interface NonAtomicCounterScenario {
   item?: Record<string, unknown>;
   readError?: Error;
+  delayMs?: number;
 }
 
 export interface NonAtomicCounterFixture {
@@ -17,6 +18,7 @@ export interface NonAtomicCounterFixture {
 export function createNonAtomicCounterFixture({
   item,
   readError,
+  delayMs,
 }: NonAtomicCounterScenario = {}): NonAtomicCounterFixture {
   const commands: unknown[] = [];
   const logger = createRecordingLogger();
@@ -30,7 +32,7 @@ export function createNonAtomicCounterFixture({
     },
   } as unknown as DynamoDBDocumentClient;
 
-  const counter = new NonAtomicStaleRejectionCounter(client, "table", logger, () => 1000);
+  const counter = new NonAtomicStaleRejectionCounter(client, "table", logger, () => 1000, delayMs);
 
   return { client, logger, counter, commands };
 }

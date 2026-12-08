@@ -16,8 +16,9 @@
       "@modules/*": ["./lib/modules/*"],
       "@services/*": ["./lib/services/*"],
       "@config/*": ["./lib/config/*"],
+      "@experiments/*": ["./experiments/*"],
       "@tests/*": ["./tests/*"]
     }
   },
-  "include": ["lib", "handlers", "scripts", "tests"]
+  "include": ["lib", "handlers", "scripts", "experiments", "tests"]
 }

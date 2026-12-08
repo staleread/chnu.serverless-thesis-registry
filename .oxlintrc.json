@@ -14,7 +14,7 @@
       "files": ["*.spec.ts"],
       "rules": {
         "vitest/consistent-each-for": "error",
-        "vitest/consistent-test-filename": ["error", { "pattern": ".*\\.unit\\.spec\\.ts$" }],
+        "vitest/consistent-test-filename": ["error", { "pattern": "(^|/)[^./]+\\.unit\\.spec\\.ts$" }],
         "vitest/consistent-test-it": "error",
         "vitest/consistent-vitest-vi": "error",
         "vitest/max-expects": "error",

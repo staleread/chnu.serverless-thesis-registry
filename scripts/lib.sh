@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Shared helpers for the Lab 4 experiment scripts. Source this file, do not run it.
+# Shared helpers for the Lab 4 ops and experiment scripts. Source this file, do not run it.
 # Every AWS call goes through `mise exec -- aws`, so the profile comes from mise.toml.
 
 set -Eeuo pipefail
@@ -19,10 +19,6 @@ readonly TABLE=lab4-db
 readonly QUEUE_URL=https://sqs.$REGION.amazonaws.com/$ACCOUNT/lab4-failures-queue
 readonly ALARMS=(lab4-lambda-errors-alarm lab4-dynamodb-throttles-alarm)
 readonly COUNTER_PK='STAT#rejected_updates'
-readonly FLAG=EXPERIMENT_NON_ATOMIC_COUNTER
-readonly DELAY_VAR=NON_ATOMIC_DELAY_MS
-# Delay between read and write, set on the function only in non-atomic mode.
-NON_ATOMIC_DELAY_MS=${NON_ATOMIC_DELAY_MS:-2000}
 
 # Async invocations get 1 initial attempt and 2 retries (Lambda default).
 readonly MAX_ATTEMPTS=3
@@ -49,7 +45,6 @@ _on_exit() {
   if declare -F experiment_cleanup >/dev/null; then
     experiment_cleanup || rc=1
   fi
-  rm -f -- "$OUT_DIR"/.env.* # temporary environment files of an interrupted update
   log "finished with exit code $rc; transcript: $TRANSCRIPT"
   exec 1>&3 2>&4
   wait "$TEE_PID" 2>/dev/null
@@ -250,54 +245,4 @@ print_metrics() { # START_EPOCH END_EPOCH
   for op in PutItem UpdateItem GetItem; do
     metric AWS/DynamoDB ThrottledRequests Sum "$s" "$e" "$tb" "Name=Operation,Value=$op"
   done
-}
-
-# ---------------------------------------------------------------- counter mode (Lambda env)
-# update-function-configuration REPLACES the whole environment map, so the current map is
-# always read first and written back with only FLAG changed. Values other than TABLE_NAME
-# and FLAG are never printed.
-
-read_env() { # sets ENV_JSON
-  aws_quiet lambda get-function-configuration --function-name "$FUNCTION"
-  jq -e '.Environment.Error == null and (.Environment.Variables.TABLE_NAME | type) == "string"' \
-    >/dev/null <<<"$AWS_OUT" ||
-    die "cannot read the complete environment of $FUNCTION (error or TABLE_NAME missing); not changing anything"
-  [[ $(jq -r '.LastUpdateStatus // "Successful"' <<<"$AWS_OUT") != InProgress ]] ||
-    die "a configuration update of $FUNCTION is still in progress; try again later"
-  ENV_JSON=$(jq -cS '.Environment.Variables' <<<"$AWS_OUT")
-}
-
-env_mode() { # ENV_JSON
-  jq -r --arg f "$FLAG" 'if .[$f] == "true" then "non-atomic" else "atomic" end' <<<"$1"
-}
-
-env_with_mode() { # ENV_JSON atomic|non-atomic
-  if [[ $2 == non-atomic ]]; then
-    jq -cS --arg f "$FLAG" --arg d "$DELAY_VAR" --arg ms "$NON_ATOMIC_DELAY_MS" \
-      '.[$f] = "true" | .[$d] = $ms' <<<"$1"
-  else
-    jq -cS --arg f "$FLAG" --arg d "$DELAY_VAR" 'del(.[$f], .[$d])' <<<"$1"
-  fi
-}
-
-describe_env() { # ENV_JSON
-  log "$(jq -r --arg f "$FLAG" --arg d "$DELAY_VAR" \
-    '"TABLE_NAME=\(.TABLE_NAME) \($f)=\(.[$f] // "<absent>") \($d)=\(.[$d] // "<absent>") (other variables, not shown: \(del(.TABLE_NAME, .[$f], .[$d]) | length))"' \
-    <<<"$1") => counter mode: $(env_mode "$1")"
-}
-
-# Writes the whole map, waits for the update to finish and reads it back. Stops on mismatch.
-write_env() { # ENV_JSON
-  local file rc=0
-  file=$(mktemp "$OUT_DIR/.env.XXXXXX") # mode 0600
-  jq -c '{Variables: .}' <<<"$1" >"$file"
-  log "\$ aws lambda update-function-configuration --function-name $FUNCTION --environment file://<temp file>"
-  awsq lambda update-function-configuration --function-name "$FUNCTION" --environment "file://$file" \
-    --query '{LastModified: LastModified, LastUpdateStatus: LastUpdateStatus, RevisionId: RevisionId}' || rc=$?
-  rm -f -- "$file"
-  ((rc == 0)) || die "update-function-configuration failed (error shown above)"
-  aws_call lambda wait function-updated --function-name "$FUNCTION"
-  read_env
-  [[ $ENV_JSON == "$1" ]] || die "environment after the update differs from the requested one"
-  describe_env "$ENV_JSON"
 }

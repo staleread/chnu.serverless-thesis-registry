@@ -1,53 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { createNonAtomicCounterFixture } from "@tests/factory/non-atomic-counter.factory";
-import { NonAtomicStaleRejectionCounter, selectStaleRejectionCounter } from "./non-atomic-counter.experiment";
-import { DynamoDbStaleRejectionCounter } from "./stale-rejection.counter";
-
-const enabled = { EXPERIMENT_NON_ATOMIC_COUNTER: "true" };
-
-describe(selectStaleRejectionCounter, () => {
-  it('should select the non-atomic variant when the flag is exactly "true"', () => {
-    const { client, logger } = createNonAtomicCounterFixture();
-
-    const counter = selectStaleRejectionCounter(enabled, client, "table", logger);
-
-    expect(counter).toBeInstanceOf(NonAtomicStaleRejectionCounter);
-  });
-
-  it.each([undefined, "", "false", "TRUE", "1", " true"])(
-    "should keep the atomic counter when the flag is %j",
-    (value) => {
-      const { client, logger } = createNonAtomicCounterFixture();
-
-      const counter = selectStaleRejectionCounter({ EXPERIMENT_NON_ATOMIC_COUNTER: value }, client, "table", logger);
-
-      expect(counter).toBeInstanceOf(DynamoDbStaleRejectionCounter);
-    },
-  );
-
-  it("should wait NON_ATOMIC_DELAY_MS between the read and the write", async () => {
-    const { client, logger, commands } = createNonAtomicCounterFixture();
-    const counter = selectStaleRejectionCounter({ ...enabled, NON_ATOMIC_DELAY_MS: "100" }, client, "table", logger);
-
-    const pending = counter.increment(1);
-    await sleep(30);
-
-    expect(commands).toHaveLength(1);
-
-    await pending;
-
-    expect(commands).toHaveLength(2);
-  });
-
-  it.each(["-1", "1.5", "abc"])("should reject NON_ATOMIC_DELAY_MS %j", (value) => {
-    const { client, logger } = createNonAtomicCounterFixture();
-
-    expect(() =>
-      selectStaleRejectionCounter({ ...enabled, NON_ATOMIC_DELAY_MS: value }, client, "table", logger),
-    ).toThrow(/NON_ATOMIC_DELAY_MS/);
-  });
-});
+import { NonAtomicStaleRejectionCounter } from "./non-atomic-stale-rejection.counter";
 
 describe(NonAtomicStaleRejectionCounter.prototype.increment, () => {
   it("should read the counter with a consistent read", async () => {
@@ -78,6 +32,19 @@ describe(NonAtomicStaleRejectionCounter.prototype.increment, () => {
       UpdateExpression: "SET rejectedCount = :value, updatedAt = :now",
       ExpressionAttributeValues: { ":value": expected, ":now": 1000 },
     });
+  });
+
+  it("should wait the configured delay between the read and the write", async () => {
+    const { counter, commands } = createNonAtomicCounterFixture({ delayMs: 100 });
+
+    const pending = counter.increment(1);
+    await sleep(30);
+
+    expect(commands).toHaveLength(1);
+
+    await pending;
+
+    expect(commands).toHaveLength(2);
   });
 
   it("should warn that the experiment is active", async () => {

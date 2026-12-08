@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Experiment a: deliver the same S3 event twice with asynchronous invocations.
 #
-# Usage: scripts/exp-a-duplicate.sh EVENT.json
-source "$(dirname -- "${BASH_SOURCE[0]}")/lib.sh"
+# Usage: experiments/exp-a-duplicate.sh EVENT.json
+source "$(dirname -- "${BASH_SOURCE[0]}")/../scripts/lib.sh"
 
 (($# == 1)) || die "usage: $0 EVENT.json"
 [[ -r $1 ]] || die "cannot read $1"

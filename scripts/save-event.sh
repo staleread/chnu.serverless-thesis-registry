@@ -74,4 +74,4 @@ jq '.event | walk(if type == "object" then
 section "saved event: $output"
 cat -- "$output"
 printf '\n'
-log "next: scripts/exp-a-duplicate.sh $output"
+log "next: experiments/exp-a-duplicate.sh $output"

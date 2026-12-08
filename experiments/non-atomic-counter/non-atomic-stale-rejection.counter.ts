@@ -1,11 +1,9 @@
-// EXPERIMENT-ONLY: deliberately loses updates under concurrency (read-modify-write).
-// To remove: delete this file and its spec, and in handlers/thesis-import.ts replace selectStaleRejectionCounter(...)
-// with new DynamoDbStaleRejectionCounter(documentClient, tableName) (and fix the import).
+// Deliberately loses updates under concurrency: an unconditional read-modify-write.
 import { setTimeout } from "node:timers/promises";
 import { GetCommand, UpdateCommand, type DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { epochSeconds, type Clock } from "@infrastructure/storage/dynamodb/epoch-seconds.util";
 import type { Logger } from "@infrastructure/logger/json.logger";
-import { DynamoDbStaleRejectionCounter, type StaleRejectionCounter } from "./stale-rejection.counter";
+import type { StaleRejectionCounter } from "@modules/thesis-import/stale-rejection.counter";
 
 export class NonAtomicStaleRejectionCounter implements StaleRejectionCounter {
   constructor(
@@ -38,21 +36,4 @@ export class NonAtomicStaleRejectionCounter implements StaleRejectionCounter {
       }),
     );
   }
-}
-
-export function selectStaleRejectionCounter(
-  env: NodeJS.ProcessEnv,
-  client: DynamoDBDocumentClient,
-  tableName: string,
-  logger: Logger,
-): StaleRejectionCounter {
-  if (env.EXPERIMENT_NON_ATOMIC_COUNTER !== "true") return new DynamoDbStaleRejectionCounter(client, tableName);
-
-  const delayMs = Number(env.NON_ATOMIC_DELAY_MS ?? 0);
-
-  if (!Number.isInteger(delayMs) || delayMs < 0) {
-    throw new Error("NON_ATOMIC_DELAY_MS must be a non-negative integer");
-  }
-
-  return new NonAtomicStaleRejectionCounter(client, tableName, logger, epochSeconds, delayMs);
 }
